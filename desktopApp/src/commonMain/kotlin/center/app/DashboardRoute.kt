@@ -107,6 +107,7 @@ internal class DashboardStateHolder(
         val code: String,
         val name: String,
         val student: Student? = null,
+        val extraSearchTerms: List<String> = emptyList(),
     )
 
     init {
@@ -242,16 +243,33 @@ internal class DashboardStateHolder(
 
         val people =
             students.map {
-                ReceptionPerson(AttendancePerson(PersonType.STUDENT, it.id), it.code, it.fullName, it)
+                ReceptionPerson(
+                    AttendancePerson(PersonType.STUDENT, it.id),
+                    it.code,
+                    it.fullName,
+                    it,
+                    listOfNotNull(it.parentPhone, it.studentPhone, it.guardianName, it.guardianPhone, it.secondaryPhone),
+                )
             } +
                 teachers.map {
-                    ReceptionPerson(AttendancePerson(PersonType.TEACHER, it.id), it.id, it.fullName)
+                    ReceptionPerson(
+                        AttendancePerson(PersonType.TEACHER, it.id),
+                        it.id,
+                        it.fullName,
+                        extraSearchTerms = listOfNotNull(it.phone, it.whatsappPhone),
+                    )
                 } +
                 staff.map {
-                    ReceptionPerson(AttendancePerson(PersonType.STAFF, it.id), it.id, it.name)
+                    ReceptionPerson(AttendancePerson(PersonType.STAFF, it.id), it.id, it.name, extraSearchTerms = listOf(it.phone))
                 }
         val exact = people.filter { it.code.normalizeSearch().equals(term, ignoreCase = true) }
-        val matches = exact.ifEmpty { people.filter { it.name.normalizeSearch().contains(term, ignoreCase = true) } }
+        val matches =
+            exact.ifEmpty {
+                people.filter { person ->
+                    person.name.normalizeSearch().contains(term, ignoreCase = true) ||
+                        person.extraSearchTerms.any { it.normalizeSearch().contains(term, ignoreCase = true) }
+                }
+            }
         val selected = matches.firstOrNull { it.selectionKey == selectedCode } ?: matches.singleOrNull()
         selectedPerson = selected?.person
         if (selected == null) {

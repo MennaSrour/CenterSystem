@@ -25,6 +25,7 @@ import center.domain.model.effectiveMonthlyPriceMinor
 import center.domain.usecase.monthlyLessonCounts
 import center.feature.financials.ClassOption
 import center.feature.financials.StudentOption
+import center.feature.reports.ContextualPdfPlatform
 import center.feature.students.AddStudentState
 import center.feature.students.DeleteStudentState
 import center.feature.students.EducationStage
@@ -74,6 +75,7 @@ internal fun StudentsRoute(
     onLanguageSelected: (AppLanguage) -> Unit,
     canDelete: () -> Boolean,
     directoryActions: @Composable () -> Unit,
+    printPlatform: ContextualPdfPlatform? = null,
 ) {
     val language = LocalAppLanguage.current
     val scope = rememberDirectoryScope(language)
@@ -102,6 +104,8 @@ internal fun StudentsRoute(
                         StudentsDestination.Settings -> root.navigate(Destination.Settings)
                         StudentsDestination.Schedule -> notify(unavailable)
                     }
+                is StudentsEvent.AttendanceReportAction ->
+                    holder.exportAttendanceReport(event.studentId, event.print, printPlatform)
                 is StudentsEvent.PayNow ->
                     state.visibleOverdueRows.firstOrNull { it.payment.id == event.paymentId }?.let { (student, payment) ->
                         root.open(
@@ -261,6 +265,10 @@ internal class StudentsStateHolder(
                             student.stage?.let { EducationStage.valueOf(it.name.lowercase().replaceFirstChar(Char::uppercase)) },
                             student.gradeLevel.takeIf { student.gradeId().isBlank() && it.isNotBlank() },
                             monthlyDue[student.id] ?: 0L,
+                            studentPhone = student.studentPhone,
+                            guardianName = student.guardianName,
+                            guardianPhone = student.guardianPhone,
+                            secondaryPhone = student.secondaryPhone,
                         )
                     }
                 val catalogById = uiGrades.associateBy { it.id }
@@ -309,6 +317,7 @@ internal class StudentsStateHolder(
                                             code.isNotBlank() &&
                                             form.selectedGradeId != null &&
                                             form.parentPhone.isNotBlank() &&
+                                            form.discountPercentError == null &&
                                             form.invalidDiscounts.isEmpty() &&
                                             form.invalidCustomPrices.isEmpty(),
                                 )
@@ -432,6 +441,26 @@ internal class StudentsStateHolder(
                     )
                 },
             canDeleteEnrollments = canDelete(),
+            systemLabel =
+                when (student.system) {
+                    EducationSystem.ARABIC -> LocalizedText("عربي", "Arabic")
+                    EducationSystem.LANGUAGES -> LocalizedText("لغات", "Languages")
+                    else -> null
+                },
+            guardianName = student.guardianName,
+            guardianPhone = student.guardianPhone,
+            secondaryPhone = student.secondaryPhone,
+            schoolName = student.schoolName,
+            address = student.address,
+            gender =
+                when (student.gender?.uppercase()) {
+                    "MALE" -> LocalizedText("ذكر", "Male")
+                    "FEMALE" -> LocalizedText("أنثى", "Female")
+                    else -> null
+                },
+            birthDate = student.birthDate,
+            discountPercent = student.discountPercent?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() },
+            notes = student.notes,
         )
     }
 
@@ -478,13 +507,38 @@ internal class StudentsStateHolder(
                 student?.groupCustomPricesMinor.orEmpty().mapValues { (_, price) ->
                     price.decimalMinor()
                 },
+            guardianName = student?.guardianName.orEmpty(),
+            guardianPhone = student?.guardianPhone.orEmpty(),
+            secondaryPhone = student?.secondaryPhone.orEmpty(),
+            schoolName = student?.schoolName.orEmpty(),
+            address = student?.address.orEmpty(),
+            gender = student?.gender.orEmpty(),
+            birthDate = student?.birthDate.orEmpty(),
+            discountPercent =
+                student?.discountPercent?.let { value ->
+                    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
+                }.orEmpty(),
+            notes = student?.notes.orEmpty(),
         )
+
+    private fun parseDiscountPercent(raw: String): Double? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val normalized = trimmed.map { it.digitToIntOrNull()?.digitToChar() ?: if (it == '٫') '.' else it }.joinToString("")
+        return normalized.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100.0 }
+    }
 
     private fun editForm(edit: (AddStudentState) -> AddStudentState) {
         val form = state.addStudent ?: return
         if (form.isSubmitting) return
         val updated = edit(form)
         val gradeChanged = updated.selectedGradeId != form.selectedGradeId
+        val discountPercentError =
+            if (updated.discountPercent.isNotBlank() && parseDiscountPercent(updated.discountPercent) == null) {
+                LocalizedText("أدخل نسبة بين 0 و 100", "Enter a percentage between 0 and 100").resolve(language)
+            } else {
+                null
+            }
         val invalidDiscounts =
             updated.selectedGroupIds.filterTo(mutableSetOf()) { id ->
                 val discount = updated.discounts[id].orEmpty()
@@ -500,6 +554,7 @@ internal class StudentsStateHolder(
                 addStudent =
                     updated.copy(
                         message = null,
+                        discountPercentError = discountPercentError,
                         groupOptions = if (gradeChanged) availableGroups(emptySet(), updated.selectedGradeId) else updated.groupOptions,
                         selectedGroupIds = if (gradeChanged) emptySet() else updated.selectedGroupIds,
                         canSubmit =
@@ -507,6 +562,7 @@ internal class StudentsStateHolder(
                                 updated.code.isNotBlank() &&
                                 updated.selectedGradeId != null &&
                                 updated.parentPhone.isNotBlank() &&
+                                discountPercentError == null &&
                                 invalidDiscounts.isEmpty() &&
                                 invalidCustomPrices.isEmpty(),
                         invalidDiscounts = invalidDiscounts,
@@ -555,6 +611,17 @@ internal class StudentsStateHolder(
             is StudentsEvent.SystemSelected -> editForm { it.copy(system = event.system) }
             is StudentsEvent.ParentPhoneChanged -> editForm { it.copy(parentPhone = event.value) }
             is StudentsEvent.StudentPhoneChanged -> editForm { it.copy(studentPhone = event.value) }
+            is StudentsEvent.GuardianNameChanged -> editForm { it.copy(guardianName = event.value) }
+            is StudentsEvent.GuardianPhoneChanged -> editForm { it.copy(guardianPhone = event.value) }
+            is StudentsEvent.SecondaryPhoneChanged -> editForm { it.copy(secondaryPhone = event.value) }
+            is StudentsEvent.SchoolNameChanged -> editForm { it.copy(schoolName = event.value) }
+            is StudentsEvent.AddressChanged -> editForm { it.copy(address = event.value) }
+            is StudentsEvent.GenderMenuChanged -> editForm { it.copy(genderMenuExpanded = event.expanded) }
+            is StudentsEvent.GenderSelected -> editForm { it.copy(gender = event.value, genderMenuExpanded = false) }
+            is StudentsEvent.BirthDateChanged -> editForm { it.copy(birthDate = event.value) }
+            is StudentsEvent.DiscountPercentChanged -> editForm { it.copy(discountPercent = event.value) }
+            is StudentsEvent.NotesChanged -> editForm { it.copy(notes = event.value) }
+            StudentsEvent.ToggleAdditionalDetails -> editForm { it.copy(additionalExpanded = !it.additionalExpanded) }
             is StudentsEvent.DiscountChanged -> editForm { it.copy(discounts = it.discounts + (event.groupId to event.value)) }
             is StudentsEvent.CustomPriceChanged -> editForm { it.copy(customPrices = it.customPrices + (event.groupId to event.value)) }
             is StudentsEvent.OpenDetails ->
@@ -613,6 +680,7 @@ internal class StudentsStateHolder(
             is StudentsEvent.Navigate,
             is StudentsEvent.PayNow,
             is StudentsEvent.LanguageSelected,
+            is StudentsEvent.AttendanceReportAction,
             StudentsEvent.LogOut,
             StudentsEvent.OpenNotifications,
             -> Unit
@@ -645,10 +713,70 @@ internal class StudentsStateHolder(
                                     .mapNotNull { id ->
                                         form.customPrices[id]?.parseMinor()?.let { id to it }
                                     }.toMap(),
+                            guardianName = form.guardianName.trim().ifEmpty { null },
+                            guardianPhone = form.guardianPhone.trim().ifEmpty { null },
+                            secondaryPhone = form.secondaryPhone.trim().ifEmpty { null },
+                            schoolName = form.schoolName.trim().ifEmpty { null },
+                            address = form.address.trim().ifEmpty { null },
+                            gender = form.gender.trim().ifEmpty { null },
+                            birthDate = form.birthDate.trim().ifEmpty { null },
+                            discountPercent = parseDiscountPercent(form.discountPercent),
+                            notes = form.notes.trim().ifEmpty { null },
                         ),
                     )
                 }
             state = state.copy(addStudent = if (result.isSuccess) null else form.copy(message = failure))
+        }
+    }
+
+    fun exportAttendanceReport(
+        studentId: String,
+        print: Boolean,
+        platform: ContextualPdfPlatform?,
+    ) {
+        val student = records[studentId]
+        if (student == null || platform == null) {
+            mutableFeedback.tryEmit(AppStrings.get(AppStringKey.FeatureUnavailable, language))
+            return
+        }
+        val today = services.today()
+        val month = today.monthStart()
+        val nextMonth = month + DatePeriod(months = 1)
+        val groupLabels = groups.associate { it.id to it.name }
+        val enrolled = student.activeSchedule(groups)
+        val monthMakeups = makeupSessions.filter { session -> enrolled.any { it.id == session.lessonId } }
+        val counts = monthlyLessonCounts(enrolled, month, monthMakeups)
+        val monthLessons =
+            lessonHistory
+                .filter { it.studentId == student.id && it.date >= month && it.date < nextMonth }
+                .sortedWith(compareBy({ it.date }, { it.recordedAt }))
+        val lines =
+            listOf(
+                LocalizedText("كود الطالب: ${student.code}", "Student ID: ${student.code}").resolve(language),
+                LocalizedText("الطالب: ${student.fullName}", "Student: ${student.fullName}").resolve(language),
+                LocalizedText("الشهر: ${month.year}-${month.monthNumber.toString().padStart(2, '0')}", "Month: ${month.year}-${month.monthNumber.toString().padStart(2, '0')}").resolve(language),
+                LocalizedText("الجلسات المجدولة: ${counts.scheduledSessionCount}", "Scheduled sessions: ${counts.scheduledSessionCount}").resolve(language),
+            ) +
+                monthLessons.map { lesson ->
+                    val label = groupLabels[lesson.lessonId] ?: lesson.lessonId
+                    val status = if (lesson.attended) LocalizedText("حضر", "Attended") else LocalizedText("غاب", "Missed")
+                    "${lesson.date} · $label · ${status.resolve(language)}"
+                }
+        val title = LocalizedText("تقرير حضور الطالب الشهري", "Student Monthly Attendance Report").resolve(language)
+        val bytes = platform.createContextPdf(title, lines, language)
+        scope.launch {
+            runCatching {
+                if (print) {
+                    platform.printContextPdf(title, bytes)
+                } else {
+                    platform.saveContextPdf(
+                        title,
+                        "Student_Attendance_${student.code}_${month.year}-${month.monthNumber.toString().padStart(2, '0')}.pdf",
+                        LocalizedText("استبدال الملف الموجود؟", "Replace the existing file?").resolve(language),
+                        bytes,
+                    )
+                }
+            }.onFailure { mutableFeedback.tryEmit(AppStrings.get(AppStringKey.Error, language)) }
         }
     }
 

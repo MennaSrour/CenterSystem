@@ -22,6 +22,20 @@ class StudentsStateTest {
         assertEquals(listOf("student-1"), filtered.visibleStudents.map { it.id })
         assertEquals(listOf("student-2"), state.copy(searchQuery = "سارة").visibleStudents.map { it.id })
         assertEquals(listOf("student-3"), state.copy(searchQuery = "st-10452").visibleStudents.map { it.id })
+        assertEquals(listOf("student-2"), state.copy(searchQuery = "7845 2091").visibleStudents.map { it.id })
+        val withGuardian =
+            state.copy(
+                students =
+                    state.students.mapIndexed { index, row ->
+                        if (index == 3) {
+                            row.copy(guardianName = "خالد أحمد", secondaryPhone = "01555667788")
+                        } else {
+                            row
+                        }
+                    },
+            )
+        assertEquals(listOf("student-4"), withGuardian.copy(searchQuery = "خالد أحمد").visibleStudents.map { it.id })
+        assertEquals(listOf("student-4"), withGuardian.copy(searchQuery = "01555667788").visibleStudents.map { it.id })
         assertTrue(state.copy(searchQuery = "missing").visibleStudents.isEmpty())
         assertEquals(4, state.visibleStudents.size)
     }

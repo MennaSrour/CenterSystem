@@ -117,5 +117,52 @@ sealed interface StudentsEvent {
         val paymentId: String,
     ) : StudentsEvent
 
+    data class GuardianNameChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class GuardianPhoneChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class SecondaryPhoneChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class SchoolNameChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class AddressChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class GenderMenuChanged(
+        val expanded: Boolean,
+    ) : StudentsEvent
+
+    data class GenderSelected(
+        val value: String,
+    ) : StudentsEvent
+
+    data class BirthDateChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class DiscountPercentChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data class NotesChanged(
+        val value: String,
+    ) : StudentsEvent
+
+    data object ToggleAdditionalDetails : StudentsEvent
+
+    data class AttendanceReportAction(
+        val studentId: String,
+        val print: Boolean,
+    ) : StudentsEvent
+
     data object LogOut : StudentsEvent
 }

@@ -9,7 +9,17 @@ CREATE TABLE student (
     stage TEXT CHECK (stage IN ('PRIMARY', 'PREP', 'SECONDARY')),
     system TEXT CHECK (system IN ('ARABIC', 'LANGUAGES')),
     syncStatus TEXT NOT NULL DEFAULT 'PENDING',
-    updatedAt INTEGER NOT NULL DEFAULT 0
+    updatedAt INTEGER NOT NULL DEFAULT 0,
+    guardian_name TEXT,
+    guardian_phone TEXT,
+    secondary_phone TEXT,
+    student_phone TEXT,
+    school_name TEXT,
+    address TEXT,
+    gender TEXT,
+    birth_date TEXT,
+    discount_percent REAL,
+    notes TEXT
 );
 CREATE INDEX student_active_name ON student(isActive, name);
 CREATE UNIQUE INDEX student_effective_code ON student(coalesce(code, id));

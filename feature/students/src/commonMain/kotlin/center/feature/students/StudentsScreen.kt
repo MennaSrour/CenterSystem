@@ -66,6 +66,8 @@ fun StudentsScreen(
                     onEdit = { onEvent(StudentsEvent.EditStudent(details.id)) },
                     onEditEnrollment = { groupId -> onEvent(StudentsEvent.EditEnrollmentPrice(details.id, groupId)) },
                     onRemoveEnrollment = { groupId -> onEvent(StudentsEvent.RemoveEnrollment(details.id, groupId)) },
+                    onExportAttendanceReport = { onEvent(StudentsEvent.AttendanceReportAction(details.id, print = false)) },
+                    onPrintAttendanceReport = { onEvent(StudentsEvent.AttendanceReportAction(details.id, print = true)) },
                 )
             }
             state.addStudent?.let { form ->

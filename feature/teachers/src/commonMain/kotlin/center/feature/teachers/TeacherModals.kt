@@ -1,14 +1,21 @@
 package center.feature.teachers
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +39,7 @@ import center.ui.localization.AppStringKey
 import center.ui.localization.AppStrings
 import center.ui.localization.LocalAppLanguage
 import center.ui.localization.LocalizedText
+import center.ui.text.isolateLtr
 import center.ui.theme.CenterOneBrushes
 import center.ui.theme.GoldLight
 import center.ui.theme.Navy
@@ -59,6 +67,48 @@ internal fun TeacherDetails(
         Column {
             Text(teacherString(TeacherText.Phone), style = MaterialTheme.typography.labelMedium)
             Text(teacher.phone, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+        }
+        val extraDetails =
+            buildList {
+                teacher.whatsappPhone?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("واتساب", "WhatsApp").resolve(language) to it.isolateLtr())
+                }
+                teacher.nationalId?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("الرقم القومي", "National ID").resolve(language) to it.isolateLtr())
+                }
+                teacher.qualification?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("المؤهل العلمي", "Qualification").resolve(language) to it)
+                }
+                teacher.specialization?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("التخصص", "Specialization").resolve(language) to it)
+                }
+                teacher.workplace?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("جهة العمل", "Workplace").resolve(language) to it)
+                }
+                teacher.payoutMethod?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("طريقة الصرف", "Payout method").resolve(language) to it)
+                }
+                teacher.payoutAccount?.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("حساب الصرف", "Payout account").resolve(language) to it.isolateLtr())
+                }
+            }
+        if (extraDetails.isNotEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        LocalizedText("بيانات إضافية", "Additional Details").resolve(language),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    extraDetails.forEach { (label, value) ->
+                        Text("$label · $value", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
         LocalTeacherPortalDetails.current(teacher.id)
         if (teacher.notes.isNotBlank()) Text(teacher.notes, style = MaterialTheme.typography.bodyMedium)
@@ -222,6 +272,10 @@ internal fun AddTeacherForm(
                         enabled = !saving,
                         label = { Text(teacherString(TeacherText.Name)) },
                     )
+                }
+            }
+            val contactFields: @Composable (Modifier) -> Unit = { fieldModifier ->
+                Column(fieldModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CenterOneTextField(
                         draft.subject,
                         { onEvent(TeachersEvent.SubjectChanged(it)) },
@@ -229,10 +283,6 @@ internal fun AddTeacherForm(
                         enabled = !saving,
                         label = { Text(teacherString(TeacherText.Subject)) },
                     )
-                }
-            }
-            val contactFields: @Composable (Modifier) -> Unit = { fieldModifier ->
-                Column(fieldModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     CenterOneTextField(
                         draft.phone,
                         { onEvent(TeachersEvent.PhoneChanged(it)) },
@@ -241,16 +291,6 @@ internal fun AddTeacherForm(
                         label = { Text(teacherString(TeacherText.Phone)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
-                    )
-                    CenterOneTextField(
-                        draft.notes,
-                        { onEvent(TeachersEvent.NotesChanged(it)) },
-                        Modifier.fillMaxWidth(),
-                        enabled = !saving,
-                        label = { Text(teacherString(TeacherText.Notes)) },
-                        singleLine = false,
-                        minLines = 2,
-                        maxLines = 4,
                     )
                 }
             }
@@ -266,6 +306,7 @@ internal fun AddTeacherForm(
                 }
             }
         }
+        TeacherAdditionalDetailsSection(draft, onEvent, saving)
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         CenterOnePrimaryButton(
             onClick = { onEvent(TeachersEvent.SaveTeacher) },
@@ -273,6 +314,145 @@ internal fun AddTeacherForm(
             enabled = draft.canSave && !saving,
         ) {
             Text(teacherString(TeacherText.Save))
+        }
+    }
+}
+
+@Composable
+private fun TeacherAdditionalDetailsSection(
+    draft: TeacherDraft,
+    onEvent: (TeachersEvent) -> Unit,
+    saving: Boolean,
+) {
+    val language = LocalAppLanguage.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !saving) { onEvent(TeachersEvent.ToggleAdditionalDetails) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    LocalizedText("بيانات إضافية", "Additional Details").resolve(language),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = if (draft.additionalExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AnimatedVisibility(visible = draft.additionalExpanded) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val twoColumns = maxWidth >= 420.dp
+                        val leftCol: @Composable (Modifier) -> Unit = { colMod ->
+                            Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CenterOneTextField(
+                                    draft.whatsappPhone,
+                                    { onEvent(TeachersEvent.WhatsappPhoneChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("رقم الواتساب", "WhatsApp Phone").resolve(language)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                )
+                                CenterOneTextField(
+                                    draft.nationalId,
+                                    { onEvent(TeachersEvent.NationalIdChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("الرقم القومي", "National ID").resolve(language)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                )
+                                CenterOneTextField(
+                                    draft.qualification,
+                                    { onEvent(TeachersEvent.QualificationChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("المؤهل العلمي", "Qualification").resolve(language)) },
+                                )
+                                CenterOneTextField(
+                                    draft.specialization,
+                                    { onEvent(TeachersEvent.SpecializationChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("التخصص", "Specialization").resolve(language)) },
+                                )
+                            }
+                        }
+                        val rightCol: @Composable (Modifier) -> Unit = { colMod ->
+                            Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CenterOneTextField(
+                                    draft.workplace,
+                                    { onEvent(TeachersEvent.WorkplaceChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("جهة العمل", "Workplace").resolve(language)) },
+                                )
+                                CenterOneTextField(
+                                    draft.payoutMethod,
+                                    { onEvent(TeachersEvent.PayoutMethodChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = {
+                                        Text(
+                                            LocalizedText(
+                                                "طريقة الصرف (نقدي / محفظة / بنكي)",
+                                                "Payout Method (Cash / Wallet / Bank)",
+                                            ).resolve(language),
+                                        )
+                                    },
+                                )
+                                CenterOneTextField(
+                                    draft.payoutAccount,
+                                    { onEvent(TeachersEvent.PayoutAccountChanged(it)) },
+                                    Modifier.fillMaxWidth(),
+                                    enabled = !saving,
+                                    label = { Text(LocalizedText("حساب الصرف / المحفظة", "Payout Account").resolve(language)) },
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                )
+                            }
+                        }
+                        if (twoColumns) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                leftCol(Modifier.weight(1f))
+                                rightCol(Modifier.weight(1f))
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                leftCol(Modifier.fillMaxWidth())
+                                rightCol(Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                    CenterOneTextField(
+                        draft.notes,
+                        { onEvent(TeachersEvent.NotesChanged(it)) },
+                        Modifier.fillMaxWidth(),
+                        enabled = !saving,
+                        label = { Text(teacherString(TeacherText.Notes)) },
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                }
+            }
         }
     }
 }

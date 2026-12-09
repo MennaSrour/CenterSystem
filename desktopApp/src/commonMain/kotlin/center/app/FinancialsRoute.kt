@@ -392,7 +392,15 @@ internal class FinancialsStateHolder(
             students.values
                 .filter { row ->
                     row.isActive &&
-                        (row.code.normalizeSearch().contains(query, true) || row.fullName.normalizeSearch().contains(query, true))
+                        (
+                            row.code.normalizeSearch().contains(query, true) ||
+                                row.fullName.normalizeSearch().contains(query, true) ||
+                                row.parentPhone.normalizeSearch().contains(query, true) ||
+                                row.studentPhone.orEmpty().normalizeSearch().contains(query, true) ||
+                                row.guardianName.orEmpty().normalizeSearch().contains(query, true) ||
+                                row.guardianPhone.orEmpty().normalizeSearch().contains(query, true) ||
+                                row.secondaryPhone.orEmpty().normalizeSearch().contains(query, true)
+                        )
                 }.map { StudentOption(it.id, it.fullName, it.code) }
         val options = balances[activeStudent?.id].orEmpty().values.map { ClassOption(it.groupId, it.groupName) }
         val balance = balances[activeStudent?.id]?.get(form.selectedClassId)

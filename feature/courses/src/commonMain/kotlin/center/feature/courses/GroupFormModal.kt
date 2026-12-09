@@ -205,8 +205,16 @@ internal fun GroupFormModalContent(
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(
                 state.students.filter { student ->
+                    val query = state.studentSearch.trim()
                     (state.showOtherGrades || student.gradeId == state.selectedGradeId) &&
-                        student.name.contains(state.studentSearch.trim(), ignoreCase = true)
+                        (
+                            query.isEmpty() ||
+                                student.name.contains(query, ignoreCase = true) ||
+                                student.code.contains(query, ignoreCase = true) ||
+                                student.parentPhone.contains(query, ignoreCase = true) ||
+                                student.studentPhone.orEmpty().contains(query, ignoreCase = true) ||
+                                student.guardianName.orEmpty().contains(query, ignoreCase = true)
+                        )
                 },
                 key = { it.id },
             ) { student ->

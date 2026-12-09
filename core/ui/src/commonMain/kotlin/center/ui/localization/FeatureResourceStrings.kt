@@ -22,7 +22,8 @@ internal object FeatureResourceStrings {
             "students:filter_primary" to LocalizedText("ابتدائي (%1\$s)", "Primary (%1\$s)"),
             "students:filter_prep" to LocalizedText("إعدادي (%1\$s)", "Preparatory (%1\$s)"),
             "students:filter_secondary" to LocalizedText("ثانوي (%1\$s)", "Secondary (%1\$s)"),
-            "students:search" to LocalizedText("بحث بالاسم أو الكود", "Search students"),
+            "students:search" to
+                LocalizedText("بحث بالاسم أو الكود أو الهاتف أو ولي الأمر", "Search by name, ID, phone, or guardian"),
             "students:grade_filter" to LocalizedText("السنة الدراسية", "Grade"),
             "students:all_grades" to LocalizedText("كل السنوات الدراسية", "All grades"),
             "students:add_student" to LocalizedText("+ إضافة طالب", "Add Student"),

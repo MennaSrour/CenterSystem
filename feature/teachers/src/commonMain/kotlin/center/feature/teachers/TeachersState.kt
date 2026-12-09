@@ -18,6 +18,13 @@ data class Teacher(
     val privateStudentCount: Int = 0,
     val expectedSchedule: LocalizedText = LocalizedText("", ""),
     val payoutHistory: List<LocalizedText> = emptyList(),
+    val whatsappPhone: String? = null,
+    val nationalId: String? = null,
+    val qualification: String? = null,
+    val specialization: String? = null,
+    val workplace: String? = null,
+    val payoutMethod: String? = null,
+    val payoutAccount: String? = null,
 )
 
 data class TeacherGroup(
@@ -37,6 +44,14 @@ data class TeacherDraft(
     val subject: String = "",
     val notes: String = "",
     val code: String = "",
+    val whatsappPhone: String = "",
+    val nationalId: String = "",
+    val qualification: String = "",
+    val specialization: String = "",
+    val workplace: String = "",
+    val payoutMethod: String = "",
+    val payoutAccount: String = "",
+    val additionalExpanded: Boolean = false,
 ) {
     val canSave: Boolean get() = name.isNotBlank() && phone.isNotBlank() && subject.isNotBlank()
 }
@@ -94,12 +109,21 @@ data class TeachersState(
     val visibleTeachers: List<Teacher>
         get() {
             val term = query.trim()
+            if (term.isEmpty()) return teachers
+            val normalizedTerm = term.map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("")
             return teachers.filter { teacher ->
-                teacher.name.arabic.contains(term, ignoreCase = true) ||
+                teacher.id.contains(term, ignoreCase = true) ||
+                    teacher.name.arabic.contains(term, ignoreCase = true) ||
                     teacher.name.english.contains(term, ignoreCase = true) ||
                     teacher.subject.arabic.contains(term, ignoreCase = true) ||
                     teacher.subject.english.contains(term, ignoreCase = true) ||
-                    teacher.phone.contains(term)
+                    teacher.phone.map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("").contains(normalizedTerm) ||
+                    teacher.whatsappPhone.orEmpty()
+                        .map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }
+                        .joinToString("")
+                        .contains(normalizedTerm) ||
+                    teacher.specialization.orEmpty().contains(term, ignoreCase = true) ||
+                    teacher.nationalId.orEmpty().contains(term, ignoreCase = true)
             }
         }
 }

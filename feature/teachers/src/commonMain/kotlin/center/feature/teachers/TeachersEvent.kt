@@ -77,6 +77,36 @@ sealed interface TeachersEvent {
         val value: String,
     ) : TeachersEvent
 
+    data class WhatsappPhoneChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class NationalIdChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class QualificationChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class SpecializationChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class WorkplaceChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class PayoutMethodChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data class PayoutAccountChanged(
+        val value: String,
+    ) : TeachersEvent
+
+    data object ToggleAdditionalDetails : TeachersEvent
+
     data object SaveTeacher : TeachersEvent
 
     data class Navigate(

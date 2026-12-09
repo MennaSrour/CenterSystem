@@ -82,6 +82,7 @@ internal fun App(
                         onLanguageSelected,
                         canDelete,
                         studentImport,
+                        contextualPdfPlatform,
                     )
                 Destination.Courses -> CoursesRoute(root, services, canDelete, onLanguageSelected, contextualPdfPlatform)
                 Destination.Print -> printCenter()

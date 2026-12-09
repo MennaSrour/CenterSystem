@@ -5,7 +5,14 @@ CREATE TABLE teacher (
     commissionRate REAL NOT NULL DEFAULT 0.70 CHECK (commissionRate >= 0 AND commissionRate <= 1),
     phone TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT '',
-    portalPin TEXT NOT NULL DEFAULT ''
+    portalPin TEXT NOT NULL DEFAULT '',
+    whatsapp_phone TEXT,
+    national_id TEXT,
+    qualification TEXT,
+    specialization TEXT,
+    workplace TEXT,
+    payout_method TEXT,
+    payout_account TEXT
 );
 
 

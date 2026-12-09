@@ -1,14 +1,23 @@
 package center.feature.courses
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,9 +27,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import center.ui.components.CenterOneCard
 import center.ui.components.CenterOneDropdown
 import center.ui.components.CenterOneDropdownOption
@@ -32,7 +45,16 @@ import center.ui.localization.AppLanguage
 import center.ui.localization.AppStringKey
 import center.ui.localization.AppStrings
 import center.ui.localization.LocalAppLanguage
+import center.ui.text.isolateLtr
 import center.ui.theme.CenterOneSpacing
+
+private val TimetableNavy = Color(0xFF1B365D)
+private val TimetableGold = Color(0xFFD5A94F)
+private val TimetableBorder = Color(0xFFCBD5E1)
+private val TimetableAltRow = Color(0xFFF4F7FB)
+private val TimetablePeriodBg = Color(0xFFF7F3E8)
+private val TimetableInk = Color(0xFF172554)
+private val TimetableSubInk = Color(0xFF475569)
 
 @Composable
 internal fun WeeklyTimetableDialog(
@@ -64,56 +86,80 @@ internal fun WeeklyTimetableDialog(
             subtitle = "$gradeLabel • $trackLabel",
             closeLabel = AppStrings.get(AppStringKey.Close, activeLanguage),
             onClose = onClose,
-            maxWidth = 1100.dp,
+            maxWidth = 1260.dp,
         ) {
-            CenterOneDropdown(
-                value = activeGradeLabel,
-                label = AppStrings.get(AppStringKey.GradeSelector, activeLanguage),
-                options =
-                    listOf(CenterOneDropdownOption("", AppStrings.get(AppStringKey.AllGrades, activeLanguage))) +
-                        state.grades.map { CenterOneDropdownOption(it.id, it.label) },
-                expanded = gradeMenu.value,
-                onExpandedChange = { gradeMenu.value = it },
-                onOptionSelected = {
-                    selectedGrade.value = it.ifEmpty { null }
-                    gradeMenu.value = false
-                },
-            )
-            CenterOneDropdown(
-                value = trackLabel(selectedTrack.value, activeLanguage),
-                label = AppStrings.get(AppStringKey.TrackSelector, activeLanguage),
-                options =
-                    listOf(
-                        CenterOneDropdownOption("ALL", AppStrings.get(AppStringKey.AllTracks, activeLanguage)),
-                        CenterOneDropdownOption("ARABIC", AppStrings.get(AppStringKey.ArabicTrack, activeLanguage)),
-                        CenterOneDropdownOption("LANGUAGES", AppStrings.get(AppStringKey.LanguagesTrack, activeLanguage)),
-                    ),
-                expanded = trackMenu.value,
-                onExpandedChange = { trackMenu.value = it },
-                onOptionSelected = {
-                    selectedTrack.value = TimetableTrack.valueOf(it)
-                    trackMenu.value = false
-                },
-            )
-            CenterOneDropdown(
-                value =
-                    AppStrings.get(
-                        if (outputLanguage.value == AppLanguage.Arabic) AppStringKey.ArabicRtl else AppStringKey.EnglishLtr,
-                        activeLanguage,
-                    ),
-                label = AppStrings.get(AppStringKey.TimetableLanguage, activeLanguage),
-                options =
-                    listOf(
-                        CenterOneDropdownOption("Arabic", AppStrings.get(AppStringKey.ArabicRtl, activeLanguage)),
-                        CenterOneDropdownOption("English", AppStrings.get(AppStringKey.EnglishLtr, activeLanguage)),
-                    ),
-                expanded = languageMenu.value,
-                onExpandedChange = { languageMenu.value = it },
-                onOptionSelected = {
-                    outputLanguage.value = AppLanguage.valueOf(it)
-                    languageMenu.value = false
-                },
-            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val gradeDropdown: @Composable (Modifier) -> Unit = { mod ->
+                    CenterOneDropdown(
+                        value = activeGradeLabel,
+                        label = AppStrings.get(AppStringKey.GradeSelector, activeLanguage),
+                        options =
+                            listOf(CenterOneDropdownOption("", AppStrings.get(AppStringKey.AllGrades, activeLanguage))) +
+                                state.grades.map { CenterOneDropdownOption(it.id, it.label) },
+                        expanded = gradeMenu.value,
+                        onExpandedChange = { gradeMenu.value = it },
+                        onOptionSelected = {
+                            selectedGrade.value = it.ifEmpty { null }
+                            gradeMenu.value = false
+                        },
+                        modifier = mod,
+                    )
+                }
+                val trackDropdown: @Composable (Modifier) -> Unit = { mod ->
+                    CenterOneDropdown(
+                        value = trackLabel(selectedTrack.value, activeLanguage),
+                        label = AppStrings.get(AppStringKey.TrackSelector, activeLanguage),
+                        options =
+                            listOf(
+                                CenterOneDropdownOption("ALL", AppStrings.get(AppStringKey.AllTracks, activeLanguage)),
+                                CenterOneDropdownOption("ARABIC", AppStrings.get(AppStringKey.ArabicTrack, activeLanguage)),
+                                CenterOneDropdownOption("LANGUAGES", AppStrings.get(AppStringKey.LanguagesTrack, activeLanguage)),
+                            ),
+                        expanded = trackMenu.value,
+                        onExpandedChange = { trackMenu.value = it },
+                        onOptionSelected = {
+                            selectedTrack.value = TimetableTrack.valueOf(it)
+                            trackMenu.value = false
+                        },
+                        modifier = mod,
+                    )
+                }
+                val langDropdown: @Composable (Modifier) -> Unit = { mod ->
+                    CenterOneDropdown(
+                        value =
+                            AppStrings.get(
+                                if (outputLanguage.value == AppLanguage.Arabic) AppStringKey.ArabicRtl else AppStringKey.EnglishLtr,
+                                activeLanguage,
+                            ),
+                        label = AppStrings.get(AppStringKey.TimetableLanguage, activeLanguage),
+                        options =
+                            listOf(
+                                CenterOneDropdownOption("Arabic", AppStrings.get(AppStringKey.ArabicRtl, activeLanguage)),
+                                CenterOneDropdownOption("English", AppStrings.get(AppStringKey.EnglishLtr, activeLanguage)),
+                            ),
+                        expanded = languageMenu.value,
+                        onExpandedChange = { languageMenu.value = it },
+                        onOptionSelected = {
+                            outputLanguage.value = AppLanguage.valueOf(it)
+                            languageMenu.value = false
+                        },
+                        modifier = mod,
+                    )
+                }
+                if (maxWidth >= 720.dp) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        gradeDropdown(Modifier.weight(1f))
+                        trackDropdown(Modifier.weight(1f))
+                        langDropdown(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        gradeDropdown(Modifier.fillMaxWidth())
+                        trackDropdown(Modifier.fillMaxWidth())
+                        langDropdown(Modifier.fillMaxWidth())
+                    }
+                }
+            }
             CompositionLocalProvider(LocalLayoutDirection provides outputLanguage.value.layoutDirection) {
                 if (timetable.isEmpty) {
                     CenterOneCard(Modifier.fillMaxWidth()) {
@@ -124,7 +170,7 @@ internal fun WeeklyTimetableDialog(
                         )
                     }
                 } else {
-                    TimetableGrid(timetable, selectedTrack.value, outputLanguage.value)
+                    TimetableGrid(timetable, selectedTrack.value, outputLanguage.value, gradeLabel, trackLabel)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -147,6 +193,8 @@ private fun TimetableGrid(
     timetable: WeeklyTimetable,
     track: TimetableTrack,
     language: AppLanguage,
+    gradeLabel: String,
+    trackLabel: String,
 ) {
     val dayKeys =
         mapOf(
@@ -158,78 +206,141 @@ private fun TimetableGrid(
             ScheduleDay.Thursday to AppStringKey.Thursday,
             ScheduleDay.Friday to AppStringKey.Friday,
         )
-    val timeColumnWidth = 164.dp
-    val dayColumnWidth = 160.dp
-    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        Row(Modifier.width(timeColumnWidth + dayColumnWidth * 7), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                AppStrings.get(AppStringKey.TimeLabel, language),
-                Modifier.width(timeColumnWidth).padding(8.dp),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            timetable.days.forEach { day ->
-                Text(
-                    AppStrings.get(dayKeys.getValue(day), language),
-                    Modifier.width(dayColumnWidth).padding(8.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-        }
-        timetable.periods.forEach { period ->
-            Row(
-                Modifier.width(timeColumnWidth + dayColumnWidth * 7).padding(vertical = 3.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(
-                    Modifier
-                        .width(timeColumnWidth)
-                        .padding(4.dp)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small)
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+    val timeColumnWidth = 152.dp
+    val dayColumnWidth = 148.dp
+    val totalWidth = timeColumnWidth + dayColumnWidth * 7
+    Surface(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        shape = RoundedCornerShape(8.dp),
+        color = Color.White,
+        border = BorderStroke(1.5.dp, TimetableNavy),
+    ) {
+        Column(Modifier.width(totalWidth)) {
+            // Formal schedule banner
+            Column(Modifier.fillMaxWidth().background(TimetableNavy).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        AppStrings.get(AppStringKey.PeriodNumber, language, period.number.toString()),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        AppStrings.get(AppStringKey.WeeklyTimetable, language),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
                     )
                     Text(
-                        "${formatTime(period.startMinute, language)} – ${formatTime(period.endMinute, language)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        "$gradeLabel · $trackLabel",
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                        color = Color(0xFFE7ECF3),
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(3.dp).background(TimetableGold))
+            // Header Row
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(TimetableNavy),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .width(timeColumnWidth)
+                        .fillMaxHeight()
+                        .border(0.5.dp, Color(0xFF33527F))
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        AppStrings.get(AppStringKey.TimeLabel, language),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 timetable.days.forEach { day ->
-                    Column(
-                        Modifier.width(dayColumnWidth).padding(horizontal = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    Box(
+                        Modifier
+                            .width(dayColumnWidth)
+                            .fillMaxHeight()
+                            .border(0.5.dp, Color(0xFF33527F))
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        period.lessonsByDay[day].orEmpty().forEach { lesson ->
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = MaterialTheme.shapes.small,
-                                tonalElevation = 1.dp,
-                            ) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
+                        Text(
+                            AppStrings.get(dayKeys.getValue(day), language),
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+            // Period Rows
+            timetable.periods.forEachIndexed { index, period ->
+                val rowBg = if (index % 2 == 0) Color.White else TimetableAltRow
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        Modifier
+                            .width(timeColumnWidth)
+                            .fillMaxHeight()
+                            .background(TimetablePeriodBg)
+                            .border(0.5.dp, TimetableBorder)
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            AppStrings.get(AppStringKey.PeriodNumber, language, period.number.toString()),
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            color = TimetableNavy,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            "${formatTime(period.startMinute, language)} – ${formatTime(period.endMinute, language)}".isolateLtr(),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = TimetableInk,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    timetable.days.forEach { day ->
+                        val cellLessons = period.lessonsByDay[day].orEmpty()
+                        Column(
+                            Modifier
+                                .width(dayColumnWidth)
+                                .fillMaxHeight()
+                                .background(rowBg)
+                                .border(0.5.dp, TimetableBorder)
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            cellLessons.forEachIndexed { lessonIndex, lesson ->
+                                if (lessonIndex > 0) {
+                                    HorizontalDivider(color = TimetableBorder.copy(alpha = 0.7f))
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         lesson.subject,
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
+                                        color = TimetableInk,
                                     )
                                     Text(
                                         lesson.teacher,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal),
+                                        color = TimetableSubInk,
                                     )
                                     if (track == TimetableTrack.ALL) {
-                                        Text(
-                                            lessonTrackLabel(lesson.lessonType, language),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                        )
+                                        val (badgeBg, badgeInk) = trackBadgeColors(lesson.lessonType)
+                                        Box(
+                                            Modifier
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(badgeBg)
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
+                                            Text(
+                                                lessonTrackLabel(lesson.lessonType, language),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, fontWeight = FontWeight.Bold),
+                                                color = badgeInk,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -240,6 +351,14 @@ private fun TimetableGrid(
         }
     }
 }
+
+private fun trackBadgeColors(type: CourseLessonType): Pair<Color, Color> =
+    when (type) {
+        CourseLessonType.Arabic -> Color(0xFFFEF3C7) to Color(0xFF92400E)
+        CourseLessonType.Languages -> Color(0xFFE0E7FF) to Color(0xFF3730A3)
+        CourseLessonType.Mixed -> Color(0xFFCCFBF1) to Color(0xFF115E59)
+        CourseLessonType.Private -> Color(0xFFFCE7F3) to Color(0xFF9D174D)
+    }
 
 private fun formatTime(
     minutes: Int,

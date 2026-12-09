@@ -1,14 +1,24 @@
 package center.feature.students
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -149,6 +159,7 @@ internal fun AddStudentModalContent(
                 }
             }
         }
+        StudentAdditionalDetailsSection(state, onEvent, language)
         if (state.groupOptions.isNotEmpty()) {
             Text(LocalizedText("الدروس المسجل بها", "Enrolled lessons").resolve(language), style = MaterialTheme.typography.titleSmall)
             state.groupOptions.forEach { group ->
@@ -211,6 +222,165 @@ internal fun AddStudentModalContent(
             CenterOneTextButton(onClick = {
                 onEvent(StudentsEvent.DismissAddStudent)
             }, enabled = !state.isSubmitting) { Text(appString("cancel")) }
+        }
+    }
+}
+
+@Composable
+private fun StudentAdditionalDetailsSection(
+    state: AddStudentState,
+    onEvent: (StudentsEvent) -> Unit,
+    language: center.ui.localization.AppLanguage,
+) {
+    val genderOptions =
+        listOf(
+            CenterOneDropdownOption("", LocalizedText("غير محدد", "Unspecified").resolve(language)),
+            CenterOneDropdownOption("MALE", LocalizedText("ذكر", "Male").resolve(language)),
+            CenterOneDropdownOption("FEMALE", LocalizedText("أنثى", "Female").resolve(language)),
+        )
+    val selectedGenderLabel = genderOptions.firstOrNull { it.id == state.gender }?.label.orEmpty()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !state.isSubmitting) { onEvent(StudentsEvent.ToggleAdditionalDetails) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    LocalizedText("بيانات إضافية", "Additional Details").resolve(language),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Spacer(Modifier.weight(1f))
+                Icon(
+                    imageVector = if (state.additionalExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            AnimatedVisibility(visible = state.additionalExpanded) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val twoColumns = maxWidth >= 520.dp
+                        val leftCol: @Composable (Modifier) -> Unit = { colMod ->
+                            Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CenterOneTextField(
+                                    value = state.guardianName,
+                                    onValueChange = { onEvent(StudentsEvent.GuardianNameChanged(it)) },
+                                    label = { Text(LocalizedText("اسم ولي الأمر", "Guardian Name").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.guardianPhone,
+                                    onValueChange = { onEvent(StudentsEvent.GuardianPhoneChanged(it)) },
+                                    label = {
+                                        Text(
+                                            LocalizedText(
+                                                "هاتف ولي الأمر (إضافي)",
+                                                "Guardian Phone (alternate)",
+                                            ).resolve(language),
+                                        )
+                                    },
+                                    enabled = !state.isSubmitting,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.secondaryPhone,
+                                    onValueChange = { onEvent(StudentsEvent.SecondaryPhoneChanged(it)) },
+                                    label = { Text(LocalizedText("هاتف بديل / طوارئ", "Secondary Phone").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.schoolName,
+                                    onValueChange = { onEvent(StudentsEvent.SchoolNameChanged(it)) },
+                                    label = { Text(LocalizedText("اسم المدرسة", "School Name").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        val rightCol: @Composable (Modifier) -> Unit = { colMod ->
+                            Column(colMod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CenterOneDropdown(
+                                    value = selectedGenderLabel,
+                                    label = LocalizedText("النوع", "Gender").resolve(language),
+                                    options = genderOptions,
+                                    expanded = state.genderMenuExpanded,
+                                    onExpandedChange = { onEvent(StudentsEvent.GenderMenuChanged(it)) },
+                                    onOptionSelected = { onEvent(StudentsEvent.GenderSelected(it)) },
+                                    enabled = !state.isSubmitting,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.birthDate,
+                                    onValueChange = { onEvent(StudentsEvent.BirthDateChanged(it)) },
+                                    label = { Text(LocalizedText("تاريخ الميلاد (YYYY-MM-DD)", "Birth Date (YYYY-MM-DD)").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.address,
+                                    onValueChange = { onEvent(StudentsEvent.AddressChanged(it)) },
+                                    label = { Text(LocalizedText("العنوان", "Address").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CenterOneTextField(
+                                    value = state.discountPercent,
+                                    onValueChange = { onEvent(StudentsEvent.DiscountPercentChanged(it)) },
+                                    label = { Text(LocalizedText("نسبة الخصم %", "Discount %").resolve(language)) },
+                                    enabled = !state.isSubmitting,
+                                    isError = state.discountPercentError != null,
+                                    supportingText = state.discountPercentError?.let { err -> ({ Text(err) }) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        if (twoColumns) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                leftCol(Modifier.weight(1f))
+                                rightCol(Modifier.weight(1f))
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                leftCol(Modifier.fillMaxWidth())
+                                rightCol(Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                    CenterOneTextField(
+                        value = state.notes,
+                        onValueChange = { onEvent(StudentsEvent.NotesChanged(it)) },
+                        label = { Text(LocalizedText("ملاحظات", "Notes").resolve(language)) },
+                        enabled = !state.isSubmitting,
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }

@@ -1,0 +1,32 @@
+ALTER TABLE student ADD COLUMN guardian_name TEXT;
+ALTER TABLE student ADD COLUMN guardian_phone TEXT;
+ALTER TABLE student ADD COLUMN secondary_phone TEXT;
+ALTER TABLE student ADD COLUMN student_phone TEXT;
+ALTER TABLE student ADD COLUMN school_name TEXT;
+ALTER TABLE student ADD COLUMN address TEXT;
+ALTER TABLE student ADD COLUMN gender TEXT;
+ALTER TABLE student ADD COLUMN birth_date TEXT;
+ALTER TABLE student ADD COLUMN discount_percent REAL;
+ALTER TABLE student ADD COLUMN notes TEXT;
+
+UPDATE student SET student_phone = studentPhone WHERE student_phone IS NULL AND studentPhone IS NOT NULL;
+
+ALTER TABLE teacher ADD COLUMN whatsapp_phone TEXT;
+ALTER TABLE teacher ADD COLUMN national_id TEXT;
+ALTER TABLE teacher ADD COLUMN qualification TEXT;
+ALTER TABLE teacher ADD COLUMN specialization TEXT;
+ALTER TABLE teacher ADD COLUMN workplace TEXT;
+ALTER TABLE teacher ADD COLUMN payout_method TEXT;
+ALTER TABLE teacher ADD COLUMN payout_account TEXT;
+
+DROP TRIGGER IF EXISTS student_sync_update;
+CREATE TRIGGER student_sync_update
+AFTER UPDATE OF name, gradeLevel, studentPhone, parentPhone, isActive, code, stage, system,
+                guardian_name, guardian_phone, secondary_phone, student_phone, school_name,
+                address, gender, birth_date, discount_percent, notes ON student
+BEGIN
+    UPDATE student
+    SET syncStatus = 'PENDING',
+        updatedAt = max(new.updatedAt + 1, CAST(strftime('%s', 'now') AS INTEGER) * 1000)
+    WHERE id = new.id;
+END;

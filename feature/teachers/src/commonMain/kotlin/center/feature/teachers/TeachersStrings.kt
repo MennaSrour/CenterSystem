@@ -40,7 +40,8 @@ private val strings =
         mapOf(
             TeacherText.Directory to LocalizedText("دليل المدرسين", "Teacher directory"),
             TeacherText.Edit to LocalizedText("تعديل المدرس", "Edit teacher"),
-            TeacherText.Search to LocalizedText("ابحث بالاسم أو المادة أو رقم الهاتف", "Search by name, subject, or phone"),
+            TeacherText.Search to
+                LocalizedText("ابحث بالاسم أو الكود أو المادة أو رقم الهاتف", "Search by name, ID, subject, or phone"),
             TeacherText.Add to LocalizedText("إضافة مدرس", "Add teacher"),
             TeacherText.NoResults to LocalizedText("لا يوجد مدرسون مطابقون.", "No matching teachers."),
             TeacherText.GroupsCount to LocalizedText("عدد الدروس: %1\$s", "Lessons: %1\$s"),

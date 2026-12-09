@@ -32,6 +32,8 @@ CREATE INDEX treasury_expense_time ON treasury_expense(recordedAt);
 selectDirectory:
 SELECT student.id, student.name, student.gradeLevel, student.studentPhone, student.parentPhone,
        student.isActive, student.code, student.stage, student.system,
+       student.guardian_name, student.guardian_phone, student.secondary_phone, student.student_phone,
+       student.school_name, student.address, student.gender, student.birth_date, student.discount_percent, student.notes,
        enrollment.classId AS enrolledGroupId, enrollment.discountAmount, enrollment.customPriceMinor, enrollment.studentTrack
 FROM student LEFT JOIN enrollment ON student.id = enrollment.studentId
 ORDER BY student.id, enrollment.classId;
@@ -39,12 +41,20 @@ ORDER BY student.id, enrollment.classId;
 selectStudentByCode:
 SELECT student.id, student.name, student.gradeLevel, student.studentPhone, student.parentPhone,
        student.isActive, student.code, student.stage, student.system,
+       student.guardian_name, student.guardian_phone, student.secondary_phone, student.student_phone,
+       student.school_name, student.address, student.gender, student.birth_date, student.discount_percent, student.notes,
        enrollment.classId AS enrolledGroupId, enrollment.discountAmount, enrollment.customPriceMinor, enrollment.studentTrack
 FROM student LEFT JOIN enrollment ON student.id = enrollment.studentId
 WHERE coalesce(student.code, student.id) = :code ORDER BY enrollment.classId;
 
 updateStudentDetails:
 UPDATE student SET code = ?, stage = ?, system = ? WHERE id = ?;
+
+updateStudentProfile:
+UPDATE student
+SET guardian_name = ?, guardian_phone = ?, secondary_phone = ?, student_phone = ?,
+    school_name = ?, address = ?, gender = ?, birth_date = ?, discount_percent = ?, notes = ?
+WHERE id = ?;
 
 clearEnrollments:
 DELETE FROM enrollment WHERE studentId = ?;
@@ -146,6 +156,12 @@ UPDATE payment SET billingMonth = ? WHERE id = ?;
 setTeacherContact:
 UPDATE teacher SET phone = ?, notes = ? WHERE id = ?;
 
+setTeacherProfile:
+UPDATE teacher
+SET phone = ?, notes = ?, whatsapp_phone = ?, national_id = ?, qualification = ?,
+    specialization = ?, workplace = ?, payout_method = ?, payout_account = ?
+WHERE id = ?;
+
 setMessageChannel:
 UPDATE message_queue SET channel = ? WHERE id = ?;
 
@@ -178,6 +194,8 @@ SELECT id FROM class_group WHERE teacherId = ? ORDER BY id;
 selectDirectoryStudentById:
 SELECT student.id, student.name, student.gradeLevel, student.studentPhone, student.parentPhone,
        student.isActive, student.code, student.stage, student.system,
+       student.guardian_name, student.guardian_phone, student.secondary_phone, student.student_phone,
+       student.school_name, student.address, student.gender, student.birth_date, student.discount_percent, student.notes,
        enrollment.classId AS enrolledGroupId, enrollment.discountAmount, enrollment.customPriceMinor, enrollment.studentTrack
 FROM student LEFT JOIN enrollment ON student.id = enrollment.studentId
 WHERE student.id = :id ORDER BY enrollment.classId;

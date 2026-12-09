@@ -53,6 +53,10 @@ class DirectoryPersistenceTest {
                                 .id
                         teachers.onEvent(TeachersEvent.EditTeacher(teacherId))
                         teachers.onEvent(TeachersEvent.NameChanged("Karim Adel"))
+                        teachers.onEvent(TeachersEvent.WhatsappPhoneChanged("01000000099"))
+                        teachers.onEvent(TeachersEvent.QualificationChanged("MSc Physics"))
+                        teachers.onEvent(TeachersEvent.PayoutMethodChanged("InstaPay"))
+                        teachers.onEvent(TeachersEvent.PayoutAccountChanged("karim@instapay"))
                         teachers.onEvent(TeachersEvent.SaveTeacher)
                         runCurrent()
                         assertEquals(
@@ -60,6 +64,14 @@ class DirectoryPersistenceTest {
                             courses.uiState.value.teachers
                                 .single()
                                 .name,
+                        )
+                        assertEquals(
+                            "InstaPay",
+                            services.teachers
+                                .observeTeachers()
+                                .first()
+                                .single()
+                                .payoutMethod,
                         )
 
                         courses.onEvent(CoursesEvent.OpenAddGroup)
@@ -172,9 +184,18 @@ class DirectoryPersistenceTest {
 
                         students.onEvent(StudentsEvent.EditStudent(studentId))
                         students.onEvent(StudentsEvent.NameChanged("Youssef Ahmed"))
+                        students.onEvent(StudentsEvent.GuardianNameChanged("Ahmed Ali"))
+                        students.onEvent(StudentsEvent.SecondaryPhoneChanged("01112223334"))
+                        students.onEvent(StudentsEvent.SchoolNameChanged("Nile School"))
+                        students.onEvent(StudentsEvent.DiscountPercentChanged("10"))
                         students.onEvent(StudentsEvent.SubmitAddStudent)
                         runCurrent()
-                        assertEquals("Youssef Ahmed", services.students.getStudentByCode("ST-1")?.fullName)
+                        val updatedStudent = services.students.getStudentByCode("ST-1")
+                        assertEquals("Youssef Ahmed", updatedStudent?.fullName)
+                        assertEquals("Ahmed Ali", updatedStudent?.guardianName)
+                        assertEquals("01112223334", updatedStudent?.secondaryPhone)
+                        assertEquals("Nile School", updatedStudent?.schoolName)
+                        assertEquals(10.0, updatedStudent?.discountPercent)
                         students.onEvent(StudentsEvent.DeleteStudent(studentId))
                         students.onEvent(StudentsEvent.ConfirmDelete)
                         runCurrent()

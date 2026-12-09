@@ -70,6 +70,13 @@ class SqlTeacherRepository(
                         .selectAssignedGroups(teacher.id)
                         .executeAsList()
                         .toSet(),
+                    whatsappPhone = teacher.whatsapp_phone,
+                    nationalId = teacher.national_id,
+                    qualification = teacher.qualification,
+                    specialization = teacher.specialization,
+                    workplace = teacher.workplace,
+                    payoutMethod = teacher.payout_method,
+                    payoutAccount = teacher.payout_account,
                 )
             }
         }
@@ -107,13 +114,39 @@ class SqlTeacherRepository(
                 } else {
                     teachers.updateRow(teacher.fullName, teacher.subject, teacher.commissionRate, teacher.id)
                 }
-                database.operationsQueries.setTeacherContact(teacher.phone, teacher.notes, teacher.id)
+                database.operationsQueries.setTeacherProfile(
+                    teacher.phone,
+                    teacher.notes,
+                    teacher.whatsappPhone,
+                    teacher.nationalId,
+                    teacher.qualification,
+                    teacher.specialization,
+                    teacher.workplace,
+                    teacher.payoutMethod,
+                    teacher.payoutAccount,
+                    teacher.id,
+                )
             }
         }
 }
 
 private fun SelectTeachersWithGroups.toDomain(groupIds: Set<String>): Teacher =
-    Teacher(id, fullName, subject, commissionRate, phone, notes, groupIds)
+    Teacher(
+        id = id,
+        fullName = fullName,
+        subject = subject,
+        commissionRate = commissionRate,
+        phone = phone,
+        notes = notes,
+        assignedGroupIds = groupIds,
+        whatsappPhone = whatsapp_phone,
+        nationalId = national_id,
+        qualification = qualification,
+        specialization = specialization,
+        workplace = workplace,
+        payoutMethod = payout_method,
+        payoutAccount = payout_account,
+    )
 
 class SqlPaymentRepository(
     private val database: CenterDatabase,

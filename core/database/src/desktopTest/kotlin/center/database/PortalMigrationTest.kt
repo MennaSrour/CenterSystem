@@ -1,9 +1,18 @@
 package center.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import center.database.repository.SqlTeacherRepository
+import center.domain.model.EducationStage
+import center.domain.model.EducationSystem
+import center.domain.model.Student
+import center.domain.model.Teacher
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PortalMigrationTest {
@@ -109,4 +118,95 @@ class PortalMigrationTest {
             path.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun versionTwelveAddsNullableStudentAndTeacherProfileColumnsWithoutDataLoss() =
+        runTest {
+            val path = Files.createTempDirectory("center-profile-migration")
+            try {
+                JdbcSqliteDriver("jdbc:sqlite:${path.resolve("center.db")}").use { driver ->
+                    driver.execute(null, "CREATE TABLE student (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)", 0)
+                    CenterDatabase.Schema.migrate(driver, 1, 12)
+                    driver.execute(
+                        null,
+                        """INSERT INTO student(id, name, gradeLevel, studentPhone, parentPhone, isActive, code, stage, system)
+                           VALUES ('s-1', 'Salma', 'primary-3', '01099999999', '01011111111', 1, 'ST-1001', 'PRIMARY', 'ARABIC')""",
+                        0,
+                    )
+                    driver.execute(
+                        null,
+                        "INSERT INTO teacher(id, fullName, subject, commissionRate, phone, notes) VALUES ('TR-1001', 'Karim', 'Math', 0.75, '01200000000', 'Senior')",
+                        0,
+                    )
+                    driver.execute(null, "PRAGMA user_version = 12", 0)
+                }
+
+                openDatabase(path).use { driver ->
+                    val db = CenterDatabase(driver)
+                    val dispatcher = StandardTestDispatcher(testScheduler)
+                    val students = SqlStudentRepository(db, dispatcher)
+                    val teachers = SqlTeacherRepository(db, dispatcher)
+
+                    val migratedStudent = students.getStudentById("s-1")!!
+                    assertEquals("Salma", migratedStudent.fullName)
+                    assertEquals("ST-1001", migratedStudent.code)
+                    assertEquals("01099999999", migratedStudent.studentPhone)
+                    assertEquals("01011111111", migratedStudent.parentPhone)
+                    assertNull(migratedStudent.guardianName)
+                    assertNull(migratedStudent.guardianPhone)
+                    assertNull(migratedStudent.secondaryPhone)
+                    assertNull(migratedStudent.schoolName)
+                    assertNull(migratedStudent.address)
+                    assertNull(migratedStudent.gender)
+                    assertNull(migratedStudent.birthDate)
+                    assertNull(migratedStudent.discountPercent)
+                    assertNull(migratedStudent.notes)
+
+                    val migratedTeacher = teachers.observeTeachers().first().single()
+                    assertEquals("TR-1001", migratedTeacher.id)
+                    assertEquals("Karim", migratedTeacher.fullName)
+                    assertEquals("01200000000", migratedTeacher.phone)
+                    assertEquals("Senior", migratedTeacher.notes)
+                    assertNull(migratedTeacher.whatsappPhone)
+                    assertNull(migratedTeacher.nationalId)
+                    assertNull(migratedTeacher.qualification)
+                    assertNull(migratedTeacher.specialization)
+                    assertNull(migratedTeacher.workplace)
+                    assertNull(migratedTeacher.payoutMethod)
+                    assertNull(migratedTeacher.payoutAccount)
+
+                    val updatedStudent =
+                        migratedStudent.copy(
+                            stage = EducationStage.PRIMARY,
+                            system = EducationSystem.ARABIC,
+                            guardianName = "Mohamed",
+                            guardianPhone = "01022222222",
+                            secondaryPhone = "01033333333",
+                            schoolName = "Orman School",
+                            address = "Maadi, Cairo",
+                            gender = "FEMALE",
+                            birthDate = "2016-04-15",
+                            discountPercent = 15.0,
+                            notes = "Sibling discount",
+                        )
+                    students.save(updatedStudent)
+                    assertEquals(updatedStudent, students.getStudentById("s-1"))
+
+                    val updatedTeacher =
+                        migratedTeacher.copy(
+                            whatsappPhone = "01200000001",
+                            nationalId = "29001011234567",
+                            qualification = "MSc Physics",
+                            specialization = "Mechanics",
+                            workplace = "Cairo University",
+                            payoutMethod = "InstaPay",
+                            payoutAccount = "karim@instapay",
+                        )
+                    teachers.save(updatedTeacher)
+                    assertEquals(updatedTeacher, teachers.observeTeachers().first().single())
+                }
+            } finally {
+                path.toFile().deleteRecursively()
+            }
+        }
 }

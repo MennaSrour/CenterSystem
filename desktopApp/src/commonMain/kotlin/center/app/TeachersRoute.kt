@@ -284,6 +284,13 @@ internal class TeachersStateHolder(
                                 analytics.expectedSchedule.scheduleText(AppLanguage.Arabic),
                                 analytics.expectedSchedule.scheduleText(AppLanguage.English),
                             ),
+                            whatsappPhone = teacher.whatsappPhone,
+                            nationalId = teacher.nationalId,
+                            qualification = teacher.qualification,
+                            specialization = teacher.specialization,
+                            workplace = teacher.workplace,
+                            payoutMethod = teacher.payoutMethod,
+                            payoutAccount = teacher.payoutAccount,
                         )
                     }
                 teachers.associateBy { it.id } to models
@@ -342,7 +349,25 @@ internal class TeachersStateHolder(
             is TeachersEvent.OpenTeacher -> if (event.id in records) setModal(TeachersModal.Details(event.id))
             is TeachersEvent.EditTeacher ->
                 records[event.id]?.let {
-                    setModal(TeachersModal.Add(TeacherDraft(it.fullName, it.phone, it.subject, it.notes, it.id), teacherId = it.id))
+                    setModal(
+                        TeachersModal.Add(
+                            TeacherDraft(
+                                name = it.fullName,
+                                phone = it.phone,
+                                subject = it.subject,
+                                notes = it.notes,
+                                code = it.id,
+                                whatsappPhone = it.whatsappPhone.orEmpty(),
+                                nationalId = it.nationalId.orEmpty(),
+                                qualification = it.qualification.orEmpty(),
+                                specialization = it.specialization.orEmpty(),
+                                workplace = it.workplace.orEmpty(),
+                                payoutMethod = it.payoutMethod.orEmpty(),
+                                payoutAccount = it.payoutAccount.orEmpty(),
+                            ),
+                            teacherId = it.id,
+                        ),
+                    )
                 }
             TeachersEvent.OpenAddTeacher -> setModal(TeachersModal.Add(draft = TeacherDraft(code = nextCode("TR", records.keys))))
             TeachersEvent.CloseModal ->
@@ -357,6 +382,14 @@ internal class TeachersStateHolder(
             is TeachersEvent.PhoneChanged -> edit { it.copy(phone = event.value) }
             is TeachersEvent.SubjectChanged -> edit { it.copy(subject = event.value) }
             is TeachersEvent.NotesChanged -> edit { it.copy(notes = event.value) }
+            is TeachersEvent.WhatsappPhoneChanged -> edit { it.copy(whatsappPhone = event.value) }
+            is TeachersEvent.NationalIdChanged -> edit { it.copy(nationalId = event.value) }
+            is TeachersEvent.QualificationChanged -> edit { it.copy(qualification = event.value) }
+            is TeachersEvent.SpecializationChanged -> edit { it.copy(specialization = event.value) }
+            is TeachersEvent.WorkplaceChanged -> edit { it.copy(workplace = event.value) }
+            is TeachersEvent.PayoutMethodChanged -> edit { it.copy(payoutMethod = event.value) }
+            is TeachersEvent.PayoutAccountChanged -> edit { it.copy(payoutAccount = event.value) }
+            TeachersEvent.ToggleAdditionalDetails -> edit { it.copy(additionalExpanded = !it.additionalExpanded) }
             TeachersEvent.SaveTeacher -> save()
             is TeachersEvent.PaySalary -> pay(event.id)
             is TeachersEvent.TeacherStatementAction -> Unit
@@ -411,6 +444,13 @@ internal class TeachersStateHolder(
                             phone = draft.phone.trim(),
                             subject = draft.subject.trim(),
                             notes = draft.notes.trim(),
+                            whatsappPhone = draft.whatsappPhone.trim().ifEmpty { null },
+                            nationalId = draft.nationalId.trim().ifEmpty { null },
+                            qualification = draft.qualification.trim().ifEmpty { null },
+                            specialization = draft.specialization.trim().ifEmpty { null },
+                            workplace = draft.workplace.trim().ifEmpty { null },
+                            payoutMethod = draft.payoutMethod.trim().ifEmpty { null },
+                            payoutAccount = draft.payoutAccount.trim().ifEmpty { null },
                         ),
                     )
                 }

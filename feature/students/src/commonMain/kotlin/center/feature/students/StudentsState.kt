@@ -28,6 +28,10 @@ data class StudentRow(
     val stage: EducationStage? = null,
     val gradeLabel: String? = null,
     val monthlyDueMinor: Long = 0,
+    val studentPhone: String? = null,
+    val guardianName: String? = null,
+    val guardianPhone: String? = null,
+    val secondaryPhone: String? = null,
 )
 
 data class StudentMonthlyPayment(
@@ -114,8 +118,21 @@ data class StudentsState(
         }
 }
 
-private fun StudentRow.matchesSearch(query: String): Boolean =
-    name.contains(query, ignoreCase = true) || englishName.contains(query, ignoreCase = true) || code.contains(query, ignoreCase = true)
+private fun StudentRow.matchesSearch(query: String): Boolean {
+    if (query.isEmpty()) return true
+    val normalized = query.normalizeDigits()
+    return name.contains(query, ignoreCase = true) ||
+        englishName.contains(query, ignoreCase = true) ||
+        code.contains(query, ignoreCase = true) ||
+        parentPhone.normalizeDigits().contains(normalized, ignoreCase = true) ||
+        studentPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true) ||
+        guardianName.orEmpty().contains(query, ignoreCase = true) ||
+        guardianPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true) ||
+        secondaryPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true)
+}
+
+private fun String.normalizeDigits(): String =
+    map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("")
 
 private fun StudentStageFilter.matches(stage: EducationStage?): Boolean =
     when (this) {
@@ -160,4 +177,16 @@ data class AddStudentState(
     val customPrices: Map<String, String> = emptyMap(),
     val invalidDiscounts: Set<String> = emptySet(),
     val invalidCustomPrices: Set<String> = emptySet(),
+    val guardianName: String = "",
+    val guardianPhone: String = "",
+    val secondaryPhone: String = "",
+    val schoolName: String = "",
+    val address: String = "",
+    val gender: String = "",
+    val genderMenuExpanded: Boolean = false,
+    val birthDate: String = "",
+    val discountPercent: String = "",
+    val discountPercentError: String? = null,
+    val notes: String = "",
+    val additionalExpanded: Boolean = false,
 )

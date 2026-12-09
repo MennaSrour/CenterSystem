@@ -418,6 +418,10 @@ internal class CoursesStateHolder(
                             student.enrolledGroupIds,
                             student.groupTracks,
                             student.groupCustomPricesMinor,
+                            code = student.code,
+                            parentPhone = student.parentPhone,
+                            studentPhone = student.studentPhone,
+                            guardianName = student.guardianName,
                         )
                     }
                 Triple(directory, models, studentOptions)

@@ -91,6 +91,10 @@ class SqlStudentRepository(
                 .values
                 .all { it in 0L..100_000_000_000L },
         ) { "Invalid custom enrollment price" }
+        require(
+            student.discountPercent == null ||
+                (student.discountPercent!!.isFinite() && student.discountPercent!! in 0.0..100.0),
+        ) { "Invalid profile discount percent" }
         val studentsQueries = database.studentQueries
         val existing = studentsQueries.selectById(student.id).executeAsOneOrNull()
         if (existing == null) {
@@ -117,6 +121,19 @@ class SqlStudentRepository(
             )
             directory.updateStudentDetails(student.code.trim(), student.stage?.name, student.system?.name, student.id)
         }
+        directory.updateStudentProfile(
+            student.guardianName,
+            student.guardianPhone,
+            student.secondaryPhone,
+            student.studentPhone,
+            student.schoolName,
+            student.address,
+            student.gender,
+            student.birthDate,
+            student.discountPercent,
+            student.notes,
+            student.id,
+        )
         val existingRows =
             directory
                 .selectDirectoryStudentById(student.id, ::studentWithGroup)
@@ -168,21 +185,40 @@ private fun studentWithGroup(
     code: String?,
     stage: String?,
     system: String?,
+    guardianName: String?,
+    guardianPhone: String?,
+    secondaryPhone: String?,
+    studentPhoneSnake: String?,
+    schoolName: String?,
+    address: String?,
+    gender: String?,
+    birthDate: String?,
+    discountPercent: Double?,
+    notes: String?,
     groupId: String?,
     discountAmount: Double?,
     customPriceMinor: Long?,
     studentTrack: String?,
 ): Pair<Student, EnrollmentRow?> =
     Student(
-        id,
-        name,
-        grade,
-        studentPhone,
-        parentPhone,
-        active,
-        code ?: id,
-        stage?.let(EducationStage::valueOf),
-        system?.let(EducationSystem::valueOf),
+        id = id,
+        fullName = name,
+        gradeLevel = grade,
+        studentPhone = studentPhoneSnake ?: studentPhone,
+        parentPhone = parentPhone,
+        isActive = active,
+        code = code ?: id,
+        stage = stage?.let(EducationStage::valueOf),
+        system = system?.let(EducationSystem::valueOf),
+        guardianName = guardianName,
+        guardianPhone = guardianPhone,
+        secondaryPhone = secondaryPhone,
+        schoolName = schoolName,
+        address = address,
+        gender = gender,
+        birthDate = birthDate,
+        discountPercent = discountPercent,
+        notes = notes,
     ) to groupId?.let { EnrollmentRow(it, checkNotNull(discountAmount), customPriceMinor, studentTrack?.let(StudentTrack::valueOf)) }
 
 private data class EnrollmentRow(

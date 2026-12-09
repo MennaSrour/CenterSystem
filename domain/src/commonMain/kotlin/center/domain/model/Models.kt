@@ -16,6 +16,15 @@ data class Student(
     val groupDiscounts: Map<String, Double> = emptyMap(),
     val groupCustomPricesMinor: Map<String, Long> = emptyMap(),
     val groupTracks: Map<String, StudentTrack> = emptyMap(),
+    val guardianName: String? = null,
+    val guardianPhone: String? = null,
+    val secondaryPhone: String? = null,
+    val schoolName: String? = null,
+    val address: String? = null,
+    val gender: String? = null,
+    val birthDate: String? = null,
+    val discountPercent: Double? = null,
+    val notes: String? = null,
 ) {
     val name: String get() = fullName
 }
@@ -30,6 +39,13 @@ data class Teacher(
     val phone: String = "",
     val notes: String = "",
     val assignedGroupIds: Set<String> = emptySet(),
+    val whatsappPhone: String? = null,
+    val nationalId: String? = null,
+    val qualification: String? = null,
+    val specialization: String? = null,
+    val workplace: String? = null,
+    val payoutMethod: String? = null,
+    val payoutAccount: String? = null,
 )
 
 enum class AttendanceStatus { PRESENT, ABSENT }

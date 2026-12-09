@@ -47,6 +47,10 @@ data class CourseStudent(
     val enrolledGroupIds: Set<String>,
     val groupTracks: Map<String, center.domain.model.StudentTrack>,
     val groupCustomPricesMinor: Map<String, Long>,
+    val code: String = id,
+    val parentPhone: String = "",
+    val studentPhone: String? = null,
+    val guardianName: String? = null,
 )
 
 data class CourseStudentEnrollment(
