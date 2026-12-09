@@ -1,6 +1,7 @@
 package center.feature.students
 
 import center.ui.localization.LocalizedText
+import center.ui.localization.matchesPhoneSearch
 import kotlinx.datetime.LocalDate
 
 enum class EducationStage { Primary, Prep, Secondary }
@@ -120,19 +121,15 @@ data class StudentsState(
 
 private fun StudentRow.matchesSearch(query: String): Boolean {
     if (query.isEmpty()) return true
-    val normalized = query.normalizeDigits()
     return name.contains(query, ignoreCase = true) ||
         englishName.contains(query, ignoreCase = true) ||
         code.contains(query, ignoreCase = true) ||
-        parentPhone.normalizeDigits().contains(normalized, ignoreCase = true) ||
-        studentPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true) ||
         guardianName.orEmpty().contains(query, ignoreCase = true) ||
-        guardianPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true) ||
-        secondaryPhone.orEmpty().normalizeDigits().contains(normalized, ignoreCase = true)
+        parentPhone.matchesPhoneSearch(query) ||
+        studentPhone.matchesPhoneSearch(query) ||
+        guardianPhone.matchesPhoneSearch(query) ||
+        secondaryPhone.matchesPhoneSearch(query)
 }
-
-private fun String.normalizeDigits(): String =
-    map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("")
 
 private fun StudentStageFilter.matches(stage: EducationStage?): Boolean =
     when (this) {

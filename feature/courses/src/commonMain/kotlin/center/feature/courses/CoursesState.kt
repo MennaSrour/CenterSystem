@@ -51,6 +51,8 @@ data class CourseStudent(
     val parentPhone: String = "",
     val studentPhone: String? = null,
     val guardianName: String? = null,
+    val guardianPhone: String? = null,
+    val secondaryPhone: String? = null,
 )
 
 data class CourseStudentEnrollment(

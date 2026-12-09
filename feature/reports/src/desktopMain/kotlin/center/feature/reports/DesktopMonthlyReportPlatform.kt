@@ -39,6 +39,26 @@ class DesktopMonthlyReportPlatform(
         language: AppLanguage,
     ): ByteArray = contextualRenderer.renderTimetable(document, language)
 
+    override fun createLessonRosterPdf(
+        document: LessonRosterPdfDocument,
+        language: AppLanguage,
+    ): ByteArray = contextualRenderer.renderLessonRoster(document, language)
+
+    override fun createStudentAttendancePdf(
+        document: StudentAttendancePdfDocument,
+        language: AppLanguage,
+    ): ByteArray = contextualRenderer.renderStudentAttendance(document, language)
+
+    override fun createTeacherStatementPdf(
+        document: TeacherStatementPdfDocument,
+        language: AppLanguage,
+    ): ByteArray = contextualRenderer.renderTeacherStatement(document, language)
+
+    override fun createPaymentReceiptPdf(
+        document: PaymentReceiptPdfDocument,
+        language: AppLanguage,
+    ): ByteArray = contextualRenderer.renderPaymentReceipt(document, language)
+
     override suspend fun saveContextPdf(
         title: String,
         fileName: String,

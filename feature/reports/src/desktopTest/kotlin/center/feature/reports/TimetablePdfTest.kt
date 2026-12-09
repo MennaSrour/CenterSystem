@@ -82,5 +82,28 @@ class TimetablePdfTest {
                         .mediaBox.height,
             )
         }
+
+        val typical =
+            data.copy(
+                periods =
+                    (1..4).map { period ->
+                        TimetablePdfPeriod(
+                            periodLabel = "Period $period",
+                            timeRange = "${8 + period}:00 AM – ${9 + period}:00 AM",
+                            dayLessons =
+                                List(7) {
+                                    listOf(
+                                        TimetablePdfLesson("Physics", "Karim Adel", "Arabic"),
+                                    )
+                                },
+                        )
+                    },
+            )
+        val typicalLayout = renderer.calculateTimetableLayout(typical, AppLanguage.English)
+        assertEquals(1f, typicalLayout.scale)
+        val typicalBytes = renderer.renderTimetable(typical, AppLanguage.English)
+        Loader.loadPDF(typicalBytes).use { pdf ->
+            assertEquals(1, pdf.numberOfPages)
+        }
     }
 }

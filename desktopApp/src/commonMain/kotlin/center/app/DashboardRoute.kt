@@ -31,6 +31,7 @@ import center.feature.dashboard.QuickStudent
 import center.feature.dashboard.StudentCandidate
 import center.ui.localization.AppLanguage
 import center.ui.localization.LocalizedText
+import center.ui.localization.matchesPhoneSearch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -256,7 +257,7 @@ internal class DashboardStateHolder(
                         AttendancePerson(PersonType.TEACHER, it.id),
                         it.id,
                         it.fullName,
-                        extraSearchTerms = listOfNotNull(it.phone, it.whatsappPhone),
+                        extraSearchTerms = listOfNotNull(it.phone, it.whatsappPhone, it.nationalId),
                     )
                 } +
                 staff.map {
@@ -267,7 +268,9 @@ internal class DashboardStateHolder(
             exact.ifEmpty {
                 people.filter { person ->
                     person.name.normalizeSearch().contains(term, ignoreCase = true) ||
-                        person.extraSearchTerms.any { it.normalizeSearch().contains(term, ignoreCase = true) }
+                        person.extraSearchTerms.any {
+                            it.normalizeSearch().contains(term, ignoreCase = true) || it.matchesPhoneSearch(term)
+                        }
                 }
             }
         val selected = matches.firstOrNull { it.selectionKey == selectedCode } ?: matches.singleOrNull()

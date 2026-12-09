@@ -30,6 +30,7 @@ import center.ui.components.CenterOneTextButton
 import center.ui.components.CenterOneTextField
 import center.ui.localization.LocalAppLanguage
 import center.ui.localization.LocalizedText
+import center.ui.localization.matchesPhoneSearch
 
 @Composable
 fun GroupFormModal(
@@ -211,9 +212,11 @@ internal fun GroupFormModalContent(
                             query.isEmpty() ||
                                 student.name.contains(query, ignoreCase = true) ||
                                 student.code.contains(query, ignoreCase = true) ||
-                                student.parentPhone.contains(query, ignoreCase = true) ||
-                                student.studentPhone.orEmpty().contains(query, ignoreCase = true) ||
-                                student.guardianName.orEmpty().contains(query, ignoreCase = true)
+                                student.guardianName.orEmpty().contains(query, ignoreCase = true) ||
+                                student.parentPhone.matchesPhoneSearch(query) ||
+                                student.studentPhone.matchesPhoneSearch(query) ||
+                                student.guardianPhone.matchesPhoneSearch(query) ||
+                                student.secondaryPhone.matchesPhoneSearch(query)
                         )
                 },
                 key = { it.id },

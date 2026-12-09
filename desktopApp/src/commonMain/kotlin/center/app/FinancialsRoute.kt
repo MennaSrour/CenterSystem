@@ -43,11 +43,14 @@ import center.feature.financials.RecordExpenseState
 import center.feature.financials.StudentOption
 import center.feature.financials.TeacherOption
 import center.feature.reports.ContextualPdfPlatform
+import center.feature.reports.PaymentReceiptPdfDocument
 import center.ui.localization.AppLanguage
 import center.ui.localization.AppStringKey
 import center.ui.localization.AppStrings
 import center.ui.localization.LocalAppLanguage
 import center.ui.localization.LocalizedText
+import center.ui.localization.PersonCodeFormatter
+import center.ui.localization.matchesPhoneSearch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -56,6 +59,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -108,68 +112,12 @@ internal fun FinancialsRoute(
                     }
                 is FinancialsEvent.LanguageSelected -> onLanguageSelected(event.language)
                 is FinancialsEvent.PaymentReceiptAction ->
-                    createPaymentReceipt(
-                        state.incomeRecords.firstOrNull { it.paymentId == event.paymentId },
-                        event.print,
-                        printPlatform,
-                        language,
-                        scope,
-                        ::notify,
-                    )
+                    holder.exportPaymentReceipt(event.paymentId, event.print, printPlatform)
                 FinancialsEvent.OpenNotifications, FinancialsEvent.LogOut -> notify(unavailable)
                 else -> holder.onEvent(event)
             }
         })
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-private fun createPaymentReceipt(
-    record: FinancialRecord?,
-    print: Boolean,
-    platform: ContextualPdfPlatform?,
-    language: AppLanguage,
-    scope: CoroutineScope,
-    notify: (String) -> Unit,
-) {
-    if (record == null || platform == null) {
-        notify(AppStrings.get(AppStringKey.FeatureUnavailable, language))
-        return
-    }
-    val title = AppStrings.get(AppStringKey.PrintReceipt, language)
-    val lines =
-        listOf(
-            LocalizedText("رقم الإيصال: ${record.paymentId}", "Receipt ID: ${record.paymentId}").resolve(language),
-            LocalizedText("الطالب: ${record.partyName}", "Student: ${record.partyName}").resolve(language),
-            LocalizedText("الدرس: ${record.category}", "Lesson: ${record.category}").resolve(language),
-            LocalizedText("المبلغ: ${record.formattedAmount}", "Amount: ${record.formattedAmount}").resolve(language),
-            LocalizedText(
-                "التاريخ: ${record.formattedDate} · ${record.formattedTime}",
-                "Date: ${record.formattedDate} · ${record.formattedTime}",
-            ).resolve(language),
-            if (record.isVoided) {
-                AppStrings.get(
-                    AppStringKey.Voided,
-                    language,
-                )
-            } else {
-                LocalizedText("تم استلام الدفعة", "Payment received").resolve(language)
-            },
-        )
-    val bytes = platform.createContextPdf(title, lines, language)
-    scope.launch {
-        runCatching {
-            if (print) {
-                platform.printContextPdf(title, bytes)
-            } else {
-                platform.saveContextPdf(
-                    title,
-                    "Payment_Receipt_${record.paymentId}.pdf",
-                    LocalizedText("استبدال الملف الموجود؟", "Replace the existing file?").resolve(language),
-                    bytes,
-                )
-            }
-        }.onFailure { notify(AppStrings.get(AppStringKey.Error, language)) }
     }
 }
 
@@ -200,6 +148,7 @@ internal class FinancialsStateHolder(
     private var students = emptyMap<String, Student>()
     private var groups = emptyMap<String, ClassGroup>()
     private var teachers = emptyMap<String, Teacher>()
+    private var ledgerEntries = emptyMap<String, LedgerEntry>()
     private var balances = emptyMap<String, Map<String, SubscriptionBalance>>()
     private var dues = emptyMap<String, Long>()
     private var pendingShortcut = shortcut
@@ -268,6 +217,7 @@ internal class FinancialsStateHolder(
         students = studentRows.associateBy { it.id }
         groups = groupRows.associateBy { it.id }
         teachers = teacherRows.associateBy { it.id }
+        ledgerEntries = ledger.associateBy { it.id }
         balances = monthBalances.groupBy { it.studentId }.mapValues { (_, rows) -> rows.associateBy { it.groupId } }
         dues = currentDues
     }
@@ -336,6 +286,62 @@ internal class FinancialsStateHolder(
         }
     }
 
+    fun exportPaymentReceipt(
+        paymentId: String,
+        print: Boolean,
+        platform: ContextualPdfPlatform?,
+    ) {
+        val record = state.value.incomeRecords.firstOrNull { it.paymentId == paymentId }
+        if (record == null || platform == null) {
+            messages.tryEmit(AppStrings.get(AppStringKey.FeatureUnavailable, language))
+            return
+        }
+        val entry = ledgerEntries[paymentId]
+        val student = entry?.studentId?.let(students::get)
+        val group = entry?.groupId?.let(groups::get)
+        val teacher = group?.teacherId?.let(teachers::get)
+        val title = AppStrings.get(AppStringKey.PrintReceipt, language)
+        scope.launch {
+            runCatching {
+                val payment =
+                    student?.let {
+                        services.payments
+                            .getPaymentsForStudent(it.id)
+                            .first()
+                            .firstOrNull { p -> p.id == paymentId }
+                    }
+                val amountMinor = entry?.amountMinor ?: (payment?.amountPaid?.times(100)?.roundToLong() ?: 0L)
+                val document =
+                    PaymentReceiptPdfDocument(
+                        receiptId = paymentId,
+                        studentCode = student?.code ?: entry?.studentId.orEmpty(),
+                        studentName = student?.fullName ?: record.partyName,
+                        gradeIdOrLabel = student?.gradeLevel.orEmpty(),
+                        lessonName = group?.name ?: record.category,
+                        teacherName = teacher?.fullName.orEmpty(),
+                        billingMonth = payment?.billingMonth,
+                        amountMinor = amountMinor,
+                        date = record.formattedDate,
+                        time = record.formattedTime,
+                        isVoided = record.isVoided,
+                        voidReason = payment?.voidReason ?: entry?.description.orEmpty(),
+                        generatedDate = services.today(),
+                    )
+                val bytes = platform.createPaymentReceiptPdf(document, language)
+                if (print) {
+                    platform.printContextPdf(title, bytes)
+                } else {
+                    platform.saveContextPdf(
+                        title,
+                        "Payment_Receipt_${PersonCodeFormatter.format("RCP", paymentId)}.pdf",
+                        LocalizedText("استبدال الملف الموجود؟", "Replace the existing file?").resolve(language),
+                        bytes,
+                    )
+                }
+            }.onFailure { messages.tryEmit(AppStrings.get(AppStringKey.Error, language)) }
+        }
+    }
+
     private fun openShortcut(shortcut: ReceptionShortcut): FinancialsModal =
         when (shortcut) {
             is ReceptionShortcut.CollectSubscription ->
@@ -395,11 +401,11 @@ internal class FinancialsStateHolder(
                         (
                             row.code.normalizeSearch().contains(query, true) ||
                                 row.fullName.normalizeSearch().contains(query, true) ||
-                                row.parentPhone.normalizeSearch().contains(query, true) ||
-                                row.studentPhone.orEmpty().normalizeSearch().contains(query, true) ||
                                 row.guardianName.orEmpty().normalizeSearch().contains(query, true) ||
-                                row.guardianPhone.orEmpty().normalizeSearch().contains(query, true) ||
-                                row.secondaryPhone.orEmpty().normalizeSearch().contains(query, true)
+                                row.parentPhone.matchesPhoneSearch(query) ||
+                                row.studentPhone.matchesPhoneSearch(query) ||
+                                row.guardianPhone.matchesPhoneSearch(query) ||
+                                row.secondaryPhone.matchesPhoneSearch(query)
                         )
                 }.map { StudentOption(it.id, it.fullName, it.code) }
         val options = balances[activeStudent?.id].orEmpty().values.map { ClassOption(it.groupId, it.groupName) }

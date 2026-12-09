@@ -36,6 +36,8 @@ class StudentsStateTest {
             )
         assertEquals(listOf("student-4"), withGuardian.copy(searchQuery = "خالد أحمد").visibleStudents.map { it.id })
         assertEquals(listOf("student-4"), withGuardian.copy(searchQuery = "01555667788").visibleStudents.map { it.id })
+        assertEquals(listOf("student-2"), state.copy(searchQuery = "01178452091").visibleStudents.map { it.id })
+        assertEquals(listOf("student-2"), state.copy(searchQuery = "٠١١٧٨٤٥٢٠٩١").visibleStudents.map { it.id })
         assertTrue(state.copy(searchQuery = "missing").visibleStudents.isEmpty())
         assertEquals(4, state.visibleStudents.size)
     }

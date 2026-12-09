@@ -122,13 +122,26 @@ internal fun StudentDetails(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             LocalizedText("بيانات إضافية", "Additional Details").resolve(language),
                             style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.secondary,
                         )
                         extraRows.forEach { (label, value) ->
-                            Text("$label · $value", style = MaterialTheme.typography.bodySmall)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    label,
+                                    Modifier.weight(0.42f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    value,
+                                    Modifier.weight(0.58f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                         }
                     }
                 }

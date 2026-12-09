@@ -26,6 +26,8 @@ import center.domain.usecase.monthlyLessonCounts
 import center.feature.financials.ClassOption
 import center.feature.financials.StudentOption
 import center.feature.reports.ContextualPdfPlatform
+import center.feature.reports.StudentAttendancePdfDocument
+import center.feature.reports.StudentAttendancePdfRow
 import center.feature.students.AddStudentState
 import center.feature.students.DeleteStudentState
 import center.feature.students.EducationStage
@@ -45,6 +47,7 @@ import center.feature.students.StudentsSummary
 import center.ui.localization.AppLanguage
 import center.ui.localization.AppStringKey
 import center.ui.localization.AppStrings
+import center.ui.localization.GradeLabelResolver
 import center.ui.localization.LocalAppLanguage
 import center.ui.localization.LocalizedText
 import kotlinx.coroutines.CoroutineScope
@@ -369,7 +372,7 @@ internal class StudentsStateHolder(
                 )
             },
             history.filter { it.person.id == student.id }.map { it.summary(groupLabels[it.person.groupId]) },
-            student.gradeLevel,
+            GradeLabelResolver.resolve(student.gradeLevel, language),
             enrolled.map { group ->
                 val teacherName = teachers[group.teacherId]?.fullName ?: group.teacherId
                 val track =
@@ -515,9 +518,11 @@ internal class StudentsStateHolder(
             gender = student?.gender.orEmpty(),
             birthDate = student?.birthDate.orEmpty(),
             discountPercent =
-                student?.discountPercent?.let { value ->
-                    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
-                }.orEmpty(),
+                student
+                    ?.discountPercent
+                    ?.let { value ->
+                        if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
+                    }.orEmpty(),
             notes = student?.notes.orEmpty(),
         )
 
@@ -750,20 +755,47 @@ internal class StudentsStateHolder(
             lessonHistory
                 .filter { it.studentId == student.id && it.date >= month && it.date < nextMonth }
                 .sortedWith(compareBy({ it.date }, { it.recordedAt }))
-        val lines =
-            listOf(
-                LocalizedText("كود الطالب: ${student.code}", "Student ID: ${student.code}").resolve(language),
-                LocalizedText("الطالب: ${student.fullName}", "Student: ${student.fullName}").resolve(language),
-                LocalizedText("الشهر: ${month.year}-${month.monthNumber.toString().padStart(2, '0')}", "Month: ${month.year}-${month.monthNumber.toString().padStart(2, '0')}").resolve(language),
-                LocalizedText("الجلسات المجدولة: ${counts.scheduledSessionCount}", "Scheduled sessions: ${counts.scheduledSessionCount}").resolve(language),
-            ) +
-                monthLessons.map { lesson ->
-                    val label = groupLabels[lesson.lessonId] ?: lesson.lessonId
-                    val status = if (lesson.attended) LocalizedText("حضر", "Attended") else LocalizedText("غاب", "Missed")
-                    "${lesson.date} · $label · ${status.resolve(language)}"
-                }
+        val systemLabel =
+            when (student.system) {
+                EducationSystem.ARABIC -> AppStrings.get(AppStringKey.Arabic, language)
+                EducationSystem.LANGUAGES -> AppStrings.get(AppStringKey.Languages, language)
+                else -> "—"
+            }
+        val document =
+            StudentAttendancePdfDocument(
+                studentCode = student.code,
+                studentName = student.fullName,
+                gradeIdOrLabel = student.gradeLevel,
+                systemLabel = systemLabel,
+                parentPhone = student.parentPhone,
+                month = month,
+                generatedDate = today,
+                scheduledSessions = counts.scheduledSessionCount,
+                makeupSessions = counts.makeupSessionCount,
+                rescheduledDates = counts.rescheduledDateCount,
+                attendedCount = monthLessons.count { it.attended },
+                missedCount = monthLessons.count { !it.attended },
+                rows =
+                    monthLessons.map { lesson ->
+                        val label = groupLabels[lesson.lessonId] ?: lesson.lessonId
+                        val sessionType =
+                            if (lesson.makeupSessionId == null) {
+                                LocalizedText("حصة مجدولة", "Scheduled").resolve(language)
+                            } else {
+                                LocalizedText("حصة تعويضية", "Make-up").resolve(language)
+                            }
+                        StudentAttendancePdfRow(
+                            date = lesson.date,
+                            lessonName = label,
+                            sessionTypeLabel = sessionType,
+                            attended = lesson.attended,
+                            checkIn = lesson.recordedAt.localTimeLabel(),
+                            checkOut = lesson.checkOutAt?.localTimeLabel() ?: "—",
+                        )
+                    },
+            )
         val title = LocalizedText("تقرير حضور الطالب الشهري", "Student Monthly Attendance Report").resolve(language)
-        val bytes = platform.createContextPdf(title, lines, language)
+        val bytes = platform.createStudentAttendancePdf(document, language)
         scope.launch {
             runCatching {
                 if (print) {

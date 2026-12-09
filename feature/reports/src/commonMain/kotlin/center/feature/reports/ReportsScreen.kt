@@ -34,8 +34,11 @@ import center.ui.components.CenterOneTag
 import center.ui.localization.AppLanguage
 import center.ui.localization.AppStringKey
 import center.ui.localization.AppStrings
+import center.ui.localization.CurrencyFormatter
+import center.ui.localization.GradeLabelResolver
 import center.ui.localization.LocalAppLanguage
 import center.ui.localization.LocalizedText
+import center.ui.localization.PersonCodeFormatter
 import center.ui.theme.CenterOneSpacing
 import kotlinx.datetime.LocalDate
 
@@ -77,6 +80,26 @@ interface ContextualPdfPlatform {
 
     fun createTimetablePdf(
         document: TimetablePdfDocument,
+        language: AppLanguage,
+    ): ByteArray
+
+    fun createLessonRosterPdf(
+        document: LessonRosterPdfDocument,
+        language: AppLanguage,
+    ): ByteArray
+
+    fun createStudentAttendancePdf(
+        document: StudentAttendancePdfDocument,
+        language: AppLanguage,
+    ): ByteArray
+
+    fun createTeacherStatementPdf(
+        document: TeacherStatementPdfDocument,
+        language: AppLanguage,
+    ): ByteArray
+
+    fun createPaymentReceiptPdf(
+        document: PaymentReceiptPdfDocument,
         language: AppLanguage,
     ): ByteArray
 
@@ -184,7 +207,7 @@ fun ReportsScreen(
                             }
                             items(state.report.teachers, key = { "teacher-${it.id}" }) { row ->
                                 ReportRowCard(
-                                    row.id,
+                                    PersonCodeFormatter.format("TR", row.id),
                                     row.name,
                                     listOf(
                                         LocalizedText("الدروس ${row.lessonCount}", "Lessons ${row.lessonCount}"),
@@ -213,13 +236,14 @@ fun ReportsScreen(
                                 )
                             }
                             items(state.report.students, key = { "student-${it.id}" }) { row ->
+                                val localizedGrade = GradeLabelResolver.resolve(row.grade, language)
                                 ReportRowCard(
-                                    row.code,
+                                    PersonCodeFormatter.format("ST", row.code),
                                     row.name,
                                     listOf(
                                         LocalizedText(
-                                            "الصف ${row.grade} · الدروس ${row.lessonCount}",
-                                            "Grade ${row.grade} · Lessons ${row.lessonCount}",
+                                            "الصف $localizedGrade · الدروس ${row.lessonCount}",
+                                            "Grade: $localizedGrade · Lessons ${row.lessonCount}",
                                         ),
                                         LocalizedText(
                                             "المستحق ${money(
@@ -245,7 +269,7 @@ fun ReportsScreen(
                             }
                             items(state.report.staff, key = { "staff-${it.id}" }) { row ->
                                 ReportRowCard(
-                                    row.id,
+                                    PersonCodeFormatter.format("SF", row.id),
                                     row.name,
                                     listOf(
                                         LocalizedText("الوظيفة: ${row.role}", "Role: ${row.role}"),
@@ -401,14 +425,7 @@ private fun Metric(
 private fun money(
     minor: Long,
     language: AppLanguage,
-): String = "${minor.formatMinor()} ${if (language == AppLanguage.Arabic) "ج.م" else "EGP"}"
-
-private fun Long.formatMinor(): String {
-    val absolute = kotlin.math.abs(this)
-    val whole = absolute / 100
-    val fraction = absolute % 100
-    return (if (this < 0) "−" else "") + whole.toString() + if (fraction == 0L) "" else ".${fraction.toString().padStart(2, '0')}"
-}
+): String = CurrencyFormatter.formatMinor(minor, language)
 
 private fun hours(minutes: Long): String = "${minutes / 60}.${((minutes % 60) * 10 / 60)}"
 

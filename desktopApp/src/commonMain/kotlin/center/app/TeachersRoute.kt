@@ -19,12 +19,17 @@ import center.domain.model.activeSchedule
 import center.domain.model.lessonAnalytics
 import center.domain.usecase.salaryPayoutId
 import center.feature.reports.ContextualPdfPlatform
+import center.feature.reports.TeacherStatementGroupRow
+import center.feature.reports.TeacherStatementPdfDocument
+import center.feature.reports.TeacherStatementPayoutRow
+import center.feature.reports.TeacherStatementUnpaidRow
 import center.feature.teachers.StaffCardModel
 import center.feature.teachers.StaffDraft
 import center.feature.teachers.StaffShiftDraft
 import center.feature.teachers.Teacher
 import center.feature.teachers.TeacherDraft
 import center.feature.teachers.TeacherGroup
+import center.feature.teachers.TeacherPayoutRecord
 import center.feature.teachers.TeachersEvent
 import center.feature.teachers.TeachersModal
 import center.feature.teachers.TeachersScreen
@@ -81,7 +86,7 @@ internal fun TeachersRoute(
                         event.print,
                         printPlatform,
                         language,
-                        services.today().toString().take(7),
+                        services.today(),
                         scope,
                     ) {
                         holder.notify(it)
@@ -98,7 +103,7 @@ private fun createTeacherStatement(
     print: Boolean,
     platform: ContextualPdfPlatform?,
     language: AppLanguage,
-    month: String,
+    today: kotlinx.datetime.LocalDate,
     scope: CoroutineScope,
     notify: (String) -> Unit,
 ) {
@@ -107,27 +112,47 @@ private fun createTeacherStatement(
         return
     }
     val title = AppStrings.get(AppStringKey.PrintTeacherStatement, language)
-    val periodLabel = LocalizedText("الشهر: $month", "Month: $month").resolve(language)
-    val lines =
-        listOf(
-            LocalizedText("كود المدرس: ${teacher.id}", "Teacher ID: ${teacher.id}").resolve(language),
-            LocalizedText("الاسم: ${teacher.name.arabic}", "Name: ${teacher.name.english}").resolve(language),
-            periodLabel,
-            LocalizedText(
-                "الدروس المسندة: ${teacher.assignedLessonCount}",
-                "Assigned lessons: ${teacher.assignedLessonCount}",
-            ).resolve(language),
-            LocalizedText(
-                "عدد الطلاب · عربي ${teacher.arabicStudentCount} · لغات ${teacher.languagesStudentCount} · برايفت ${teacher.privateStudentCount}",
-                "Students · Arabic ${teacher.arabicStudentCount} · Languages ${teacher.languagesStudentCount} · Private ${teacher.privateStudentCount}",
-            ).resolve(language),
-            LocalizedText(
-                "الراتب المستحق: ${teacher.monthlySalaryMinor?.decimalMinor().orEmpty()} ج.م",
-                "Salary due: ${teacher.monthlySalaryMinor?.decimalMinor().orEmpty()} EGP",
-            ).resolve(language),
-            LocalizedText("سجل الصرف", "Payout history").resolve(language),
-        ) + teacher.payoutHistory.map { it.resolve(language) }
-    val bytes = platform.createContextPdf(title, lines, language)
+    val document =
+        TeacherStatementPdfDocument(
+            teacherCode = teacher.id,
+            teacherName = teacher.name.resolve(language),
+            subject = teacher.subject.resolve(language),
+            phone = teacher.phone,
+            payoutMethod = teacher.payoutMethod,
+            payoutAccount = teacher.payoutAccount,
+            month = today.monthStart(),
+            generatedDate = today,
+            monthlySalaryMinor = teacher.monthlySalaryMinor,
+            salaryPaid = teacher.salaryPaid,
+            assignedLessonCount = teacher.assignedLessonCount,
+            arabicStudentCount = teacher.arabicStudentCount,
+            languagesStudentCount = teacher.languagesStudentCount,
+            privateStudentCount = teacher.privateStudentCount,
+            groups =
+                teacher.groups.map { group ->
+                    TeacherStatementGroupRow(
+                        groupName = group.name.resolve(language),
+                        schedule = group.schedule.resolve(language),
+                    )
+                },
+            payouts =
+                teacher.payoutRecords.map { payout ->
+                    TeacherStatementPayoutRow(
+                        date = payout.date,
+                        amountMinor = payout.amountMinor,
+                        notes = payout.notes,
+                    )
+                },
+            unpaidStudents =
+                teacher.unpaidStudents.map { unpaid ->
+                    TeacherStatementUnpaidRow(
+                        studentCode = unpaid.studentCode,
+                        studentName = unpaid.name.resolve(language),
+                        amountMinor = unpaid.subscriptionMinor,
+                    )
+                },
+        )
+    val bytes = platform.createTeacherStatementPdf(document, language)
     scope.launch {
         runCatching {
             if (print) {
@@ -218,17 +243,23 @@ internal class TeachersStateHolder(
                         .mapValues { (_, entries) ->
                             entries.sortedByDescending { it.recordedAt }.map { entry ->
                                 val date = Instant.fromEpochMilliseconds(entry.recordedAt).toLocalDateTime(Cairo).date
-                                LocalizedText(
-                                    "$date · ${entry.amountMinor.decimalMinor()} ج.م",
-                                    "$date · ${entry.amountMinor.decimalMinor()} EGP",
-                                )
+                                val text =
+                                    LocalizedText(
+                                        "$date · ${entry.amountMinor.decimalMinor()} ج.م",
+                                        "$date · ${entry.amountMinor.decimalMinor()} EGP",
+                                    )
+                                text to TeacherPayoutRecord(date.toString(), entry.amountMinor, entry.description)
                             }
                         }
                 mutableState.update { current ->
                     current.copy(
                         teachers =
                             current.teachers.map { teacher ->
-                                teacher.copy(payoutHistory = histories[teacher.id].orEmpty())
+                                val rows = histories[teacher.id].orEmpty()
+                                teacher.copy(
+                                    payoutHistory = rows.map { it.first },
+                                    payoutRecords = rows.map { it.second },
+                                )
                             },
                     )
                 }
@@ -272,7 +303,13 @@ internal class TeachersStateHolder(
                                 )
                             },
                             balances[teacher.id].orEmpty().groupBy { it.studentId }.map { (id, rows) ->
-                                UnpaidStudent(rows.first().studentName.localizedValue(), rows.sumOf { it.remainingMinor }, id)
+                                val first = rows.first()
+                                UnpaidStudent(
+                                    first.studentName.localizedValue(),
+                                    rows.sumOf { it.remainingMinor },
+                                    id,
+                                    first.code,
+                                )
                             },
                             teacher.notes,
                             payout != null,

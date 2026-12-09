@@ -57,7 +57,7 @@ internal fun TeacherDetails(
     val language = LocalAppLanguage.current
     CenterOneModalContent(
         title = teacher.name.resolve(language),
-        subtitle = teacherString(TeacherText.Details),
+        subtitle = "${teacherString(TeacherText.Details)} · ${teacher.id.isolateLtr()}",
         closeLabel = teacherString(TeacherText.Close),
         onClose = { onEvent(TeachersEvent.CloseModal) },
         modifier = Modifier.padding(16.dp),
@@ -66,7 +66,10 @@ internal fun TeacherDetails(
         Text(teacher.subject.resolve(language), style = MaterialTheme.typography.titleMedium)
         Column {
             Text(teacherString(TeacherText.Phone), style = MaterialTheme.typography.labelMedium)
-            Text(teacher.phone, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+            Text(
+                teacher.phone.ifBlank { "—" },
+                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+            )
         }
         val extraDetails =
             buildList {
@@ -91,6 +94,9 @@ internal fun TeacherDetails(
                 teacher.payoutAccount?.takeIf { it.isNotBlank() }?.let {
                     add(LocalizedText("حساب الصرف", "Payout account").resolve(language) to it.isolateLtr())
                 }
+                teacher.notes.takeIf { it.isNotBlank() }?.let {
+                    add(LocalizedText("ملاحظات", "Notes").resolve(language) to it)
+                }
             }
         if (extraDetails.isNotEmpty()) {
             Surface(
@@ -99,19 +105,31 @@ internal fun TeacherDetails(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         LocalizedText("بيانات إضافية", "Additional Details").resolve(language),
                         style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.secondary,
                     )
                     extraDetails.forEach { (label, value) ->
-                        Text("$label · $value", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                label,
+                                Modifier.weight(0.42f),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                value,
+                                Modifier.weight(0.58f),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }
         }
         LocalTeacherPortalDetails.current(teacher.id)
-        if (teacher.notes.isNotBlank()) Text(teacher.notes, style = MaterialTheme.typography.bodyMedium)
         Text(
             teacherString(TeacherText.Details) + " · ${teacher.assignedLessonCount} " +
                 LocalizedText("درس", "lessons").resolve(language),

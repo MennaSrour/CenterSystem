@@ -45,6 +45,8 @@ import center.feature.courses.TimetableTrack
 import center.feature.courses.lessonTrackLabel
 import center.feature.courses.trackLabel
 import center.feature.reports.ContextualPdfPlatform
+import center.feature.reports.LessonRosterPdfDocument
+import center.feature.reports.LessonRosterStudentRow
 import center.feature.reports.TimetablePdfDocument
 import center.feature.reports.TimetablePdfLesson
 import center.feature.reports.TimetablePdfPeriod
@@ -101,8 +103,10 @@ internal fun CoursesRoute(
                         CoursesDestination.Schedule -> notify(unavailable)
                     }
                 is CoursesEvent.LanguageSelected -> onLanguageSelected(event.language)
-                is CoursesEvent.ExportLessonRoster -> exportLessonRoster(state, event.id, printPlatform, language, scope, ::notify)
-                is CoursesEvent.PrintLessonRoster -> printLessonRoster(state, event.id, printPlatform, language, scope, ::notify)
+                is CoursesEvent.ExportLessonRoster ->
+                    createLessonRoster(state, event.id, services, printPlatform, language, scope, ::notify, print = false)
+                is CoursesEvent.PrintLessonRoster ->
+                    createLessonRoster(state, event.id, services, printPlatform, language, scope, ::notify, print = true)
                 is CoursesEvent.ExportTimetable ->
                     createTimetablePdf(
                         state,
@@ -137,27 +141,10 @@ internal fun CoursesRoute(
     }
 }
 
-private fun exportLessonRoster(
-    state: CoursesState,
-    groupId: String,
-    platform: ContextualPdfPlatform?,
-    language: AppLanguage,
-    scope: CoroutineScope,
-    notify: (String) -> Unit,
-) = createLessonRoster(state, groupId, platform, language, scope, notify, print = false)
-
-private fun printLessonRoster(
-    state: CoursesState,
-    groupId: String,
-    platform: ContextualPdfPlatform?,
-    language: AppLanguage,
-    scope: CoroutineScope,
-    notify: (String) -> Unit,
-) = createLessonRoster(state, groupId, platform, language, scope, notify, print = true)
-
 private fun createLessonRoster(
     state: CoursesState,
     groupId: String,
+    services: DirectoryServices,
     platform: ContextualPdfPlatform?,
     language: AppLanguage,
     scope: CoroutineScope,
@@ -173,19 +160,57 @@ private fun createLessonRoster(
     val teacher =
         state.teachers
             .firstOrNull { it.id == group.teacherId }
-            ?.name
-            .orEmpty()
-    val students = state.students.filter { groupId in it.enrolledGroupIds }.sortedBy { it.id }
-    val lines =
-        listOf(
-            LocalizedText("الدرس: ${group.subject}", "Lesson: ${group.subject}").resolve(language),
-            LocalizedText("المدرس: $teacher", "Teacher: $teacher").resolve(language),
-            LocalizedText("كود الطالب · الاسم · الحضور · التقييم", "Student ID · Name · Attendance · Grade").resolve(language),
-        ) +
-            students.map { student ->
-                "${student.id} · ${student.name} · __________________ · __________________"
-            }
-    val bytes = platform.createContextPdf(title, lines, language)
+    val students = state.students.filter { groupId in it.enrolledGroupIds }.sortedBy { it.code }
+    val dayKeys =
+        mapOf(
+            ScheduleDay.Saturday to AppStringKey.Saturday,
+            ScheduleDay.Sunday to AppStringKey.Sunday,
+            ScheduleDay.Monday to AppStringKey.Monday,
+            ScheduleDay.Tuesday to AppStringKey.Tuesday,
+            ScheduleDay.Wednesday to AppStringKey.Wednesday,
+            ScheduleDay.Thursday to AppStringKey.Thursday,
+            ScheduleDay.Friday to AppStringKey.Friday,
+        )
+    val scheduleText =
+        group.schedule.joinToString(" · ") { slot ->
+            val day = AppStrings.get(dayKeys.getValue(slot.day), language)
+            "$day ${slot.from}–${slot.to}"
+        }
+    val roomLabel = state.rooms.firstOrNull { it.id == group.roomId }?.label ?: group.roomId
+    val document =
+        LessonRosterPdfDocument(
+            lessonName = group.subject,
+            teacherName = teacher?.name.orEmpty(),
+            teacherCode = teacher?.id ?: group.teacherId,
+            gradeIdOrLabel = group.gradeId,
+            lessonTypeLabel = lessonTrackLabel(group.lessonType, language),
+            scheduleText = scheduleText,
+            roomLabel = roomLabel,
+            maxCapacity = group.maxCapacity,
+            generatedDate = services.today(),
+            students =
+                students.map { student ->
+                    val track =
+                        student.groupTracks[groupId] ?: when (group.lessonType) {
+                            CourseLessonType.Languages -> StudentTrack.LANGUAGES
+                            CourseLessonType.Private -> StudentTrack.PRIVATE
+                            else -> StudentTrack.ARABIC
+                        }
+                    val trackLabel =
+                        when (track) {
+                            StudentTrack.ARABIC -> AppStrings.get(AppStringKey.Arabic, language)
+                            StudentTrack.LANGUAGES -> AppStrings.get(AppStringKey.Languages, language)
+                            StudentTrack.PRIVATE -> AppStrings.get(AppStringKey.Private, language)
+                        }
+                    LessonRosterStudentRow(
+                        code = student.code,
+                        name = student.name,
+                        trackLabel = trackLabel,
+                        parentPhone = student.parentPhone,
+                    )
+                },
+        )
+    val bytes = platform.createLessonRosterPdf(document, language)
     scope.launch {
         runCatching {
             if (print) {
@@ -193,7 +218,7 @@ private fun createLessonRoster(
             } else {
                 platform.saveContextPdf(
                     title,
-                    "Lesson_Roster_${group.id}.pdf",
+                    "Lesson_Roster_${group.subject.replace(Regex("[^A-Za-z0-9_-]"), "_")}.pdf",
                     LocalizedText("استبدال الملف الموجود؟", "Replace the existing file?").resolve(language),
                     bytes,
                 )
@@ -422,6 +447,8 @@ internal class CoursesStateHolder(
                             parentPhone = student.parentPhone,
                             studentPhone = student.studentPhone,
                             guardianName = student.guardianName,
+                            guardianPhone = student.guardianPhone,
+                            secondaryPhone = student.secondaryPhone,
                         )
                     }
                 Triple(directory, models, studentOptions)

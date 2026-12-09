@@ -114,7 +114,8 @@ internal object FeatureResourceStrings {
             "courses:lesson_base_price" to LocalizedText("السعر الأساسي (ج.م)", "Base Price (EGP)"),
             "courses:arabic_track_price" to LocalizedText("سعر العربي (ج.م)", "Arabic Price (EGP)"),
             "courses:student_enrollment" to LocalizedText("الإضافة السريعة للطلاب", "Fast Student Enrollment"),
-            "courses:student_search" to LocalizedText("ابحث عن طالب", "Search students"),
+            "courses:student_search" to
+                LocalizedText("ابحث بالاسم أو الكود أو الهاتف أو ولي الأمر", "Search by name, ID, phone, or guardian"),
             "courses:show_other_grades" to LocalizedText("عرض طلاب السنوات الأخرى", "Show other grades"),
             "courses:student_price" to LocalizedText("السعر للطالب (ج.م)", "Student Price (EGP)"),
             "courses:step_basic" to LocalizedText("١. البيانات الأساسية والميعاد", "1. Basic Info & Schedule"),
@@ -203,7 +204,8 @@ internal object FeatureResourceStrings {
             "financials:receive_subtitle" to LocalizedText("تسجيل تحصيل جديد في الخزنة", "Record a new treasury collection"),
             "financials:expense_title" to LocalizedText("تسجيل منصرف من الخزنة", "Record Expense"),
             "financials:expense_subtitle" to LocalizedText("تسجيل حركة نقدية جديدة", "Record a new cash transaction"),
-            "financials:student_search" to LocalizedText("بحث بكود أو اسم الطالب", "Search Student"),
+            "financials:student_search" to
+                LocalizedText("بحث بالاسم أو الكود أو الهاتف أو ولي الأمر", "Search by name, ID, phone, or guardian"),
             "financials:no_students" to LocalizedText("لا توجد نتائج مطابقة", "No matching results"),
             "financials:select_class" to LocalizedText("اختيار الدرس", "Select Lesson"),
             "financials:split_title" to LocalizedText("تفاصيل القسمة", "Financial Split"),

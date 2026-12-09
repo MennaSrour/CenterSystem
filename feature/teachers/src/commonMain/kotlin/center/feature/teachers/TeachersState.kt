@@ -1,6 +1,7 @@
 package center.feature.teachers
 
 import center.ui.localization.LocalizedText
+import center.ui.localization.matchesPhoneSearch
 
 data class Teacher(
     val id: String,
@@ -18,6 +19,7 @@ data class Teacher(
     val privateStudentCount: Int = 0,
     val expectedSchedule: LocalizedText = LocalizedText("", ""),
     val payoutHistory: List<LocalizedText> = emptyList(),
+    val payoutRecords: List<TeacherPayoutRecord> = emptyList(),
     val whatsappPhone: String? = null,
     val nationalId: String? = null,
     val qualification: String? = null,
@@ -25,6 +27,12 @@ data class Teacher(
     val workplace: String? = null,
     val payoutMethod: String? = null,
     val payoutAccount: String? = null,
+)
+
+data class TeacherPayoutRecord(
+    val date: String,
+    val amountMinor: Long,
+    val notes: String = "",
 )
 
 data class TeacherGroup(
@@ -36,6 +44,7 @@ data class UnpaidStudent(
     val name: LocalizedText,
     val subscriptionMinor: Long,
     val studentId: String = name.english,
+    val studentCode: String = studentId,
 )
 
 data class TeacherDraft(
@@ -110,19 +119,17 @@ data class TeachersState(
         get() {
             val term = query.trim()
             if (term.isEmpty()) return teachers
-            val normalizedTerm = term.map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("")
             return teachers.filter { teacher ->
                 teacher.id.contains(term, ignoreCase = true) ||
                     teacher.name.arabic.contains(term, ignoreCase = true) ||
                     teacher.name.english.contains(term, ignoreCase = true) ||
                     teacher.subject.arabic.contains(term, ignoreCase = true) ||
                     teacher.subject.english.contains(term, ignoreCase = true) ||
-                    teacher.phone.map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }.joinToString("").contains(normalizedTerm) ||
-                    teacher.whatsappPhone.orEmpty()
-                        .map { ch -> ch.digitToIntOrNull()?.digitToChar() ?: ch }
-                        .joinToString("")
-                        .contains(normalizedTerm) ||
+                    teacher.phone.matchesPhoneSearch(term) ||
+                    teacher.whatsappPhone.matchesPhoneSearch(term) ||
                     teacher.specialization.orEmpty().contains(term, ignoreCase = true) ||
+                    teacher.workplace.orEmpty().contains(term, ignoreCase = true) ||
+                    teacher.nationalId.matchesPhoneSearch(term) ||
                     teacher.nationalId.orEmpty().contains(term, ignoreCase = true)
             }
         }
