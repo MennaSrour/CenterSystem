@@ -188,7 +188,16 @@ class ContextualPdfRenderer {
                     val rowColor = if (index % 2 == 0) Color.WHITE else PrintPalette.AltRowBg
 
                     // Period / Time column
-                    PrintReportEngine.drawBox(stream, periodX, rowBottom, periodWidth, rowHeight, PrintPalette.PeriodBg, PrintPalette.Border, 0.55f)
+                    PrintReportEngine.drawBox(
+                        stream,
+                        periodX,
+                        rowBottom,
+                        periodWidth,
+                        rowHeight,
+                        PrintPalette.PeriodBg,
+                        PrintPalette.Border,
+                        0.55f,
+                    )
                     val periodCursor =
                         PrintReportEngine.drawWrappedText(
                             document,
@@ -369,21 +378,23 @@ class ContextualPdfRenderer {
                             lessons.forEachIndexed { index, lesson ->
                                 if (index > 0) height += 6.5f * scale
                                 val subjectLines =
-                                    PrintReportEngine.wrappedLines(
-                                        lesson.subject,
-                                        subjectSize,
-                                        dayWidth - cellPadX * 2,
-                                        language,
-                                        bold = true,
-                                    ).size
+                                    PrintReportEngine
+                                        .wrappedLines(
+                                            lesson.subject,
+                                            subjectSize,
+                                            dayWidth - cellPadX * 2,
+                                            language,
+                                            bold = true,
+                                        ).size
                                 val teacherLines =
-                                    PrintReportEngine.wrappedLines(
-                                        lesson.teacher,
-                                        teacherSize,
-                                        dayWidth - cellPadX * 2,
-                                        language,
-                                        bold = false,
-                                    ).size
+                                    PrintReportEngine
+                                        .wrappedLines(
+                                            lesson.teacher,
+                                            teacherSize,
+                                            dayWidth - cellPadX * 2,
+                                            language,
+                                            bold = false,
+                                        ).size
                                 height += subjectLines * (subjectSize * 1.24f)
                                 height += 1f * scale + teacherLines * (teacherSize * 1.24f)
                                 lesson.trackLabel?.let {
@@ -741,7 +752,11 @@ class ContextualPdfRenderer {
                     data.unpaidStudents.mapIndexed { idx, unpaid ->
                         listOf(
                             TableCellSpec((idx + 1).toString(), bold = true, color = PrintPalette.MutedInk),
-                            TableCellSpec(PersonCodeFormatter.format("ST", unpaid.studentCode), bold = true, color = PrintPalette.NavyHeader),
+                            TableCellSpec(
+                                PersonCodeFormatter.format("ST", unpaid.studentCode),
+                                bold = true,
+                                color = PrintPalette.NavyHeader,
+                            ),
                             TableCellSpec(unpaid.studentName),
                             TableCellSpec(
                                 CurrencyFormatter.formatMinor(unpaid.amountMinor, language),

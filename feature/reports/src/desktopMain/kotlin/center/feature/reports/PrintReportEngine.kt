@@ -106,8 +106,7 @@ internal object PrintReportEngine {
             PDType0Font.load(document, it, true)
         }
 
-    fun createLogoXObject(document: PDDocument): PDImageXObject? =
-        logoImage?.let { LosslessFactory.createFromImage(document, it) }
+    fun createLogoXObject(document: PDDocument): PDImageXObject? = logoImage?.let { LosslessFactory.createFromImage(document, it) }
 
     fun embedSearchableMarker(
         stream: PDPageContentStream,
@@ -122,10 +121,13 @@ internal object PrintReportEngine {
     }
 
     private fun cleanForShaping(text: String): String =
-        text.replace("\u2066", "").replace("\u2069", "").replace("\u200E", "").replace("\u200F", "")
+        text
+            .replace("\u2066", "")
+            .replace("\u2069", "")
+            .replace("\u200E", "")
+            .replace("\u200F", "")
 
-    private fun containsArabic(text: String): Boolean =
-        text.any { ch -> Character.UnicodeBlock.of(ch) == Character.UnicodeBlock.ARABIC }
+    private fun containsArabic(text: String): Boolean = text.any { ch -> Character.UnicodeBlock.of(ch) == Character.UnicodeBlock.ARABIC }
 
     private fun selectFont(
         text: String,
@@ -137,7 +139,13 @@ internal object PrintReportEngine {
                 if (bold) almaraiBold else almaraiRegular
             } else {
                 val candidate = if (bold) sansBold else sansRegular
-                if (candidate.canDisplayUpTo(text) == -1) candidate else if (bold) almaraiBold else almaraiRegular
+                if (candidate.canDisplayUpTo(text) == -1) {
+                    candidate
+                } else if (bold) {
+                    almaraiBold
+                } else {
+                    almaraiRegular
+                }
             }
         return base
     }
@@ -891,7 +899,14 @@ internal class FormalPortraitReportWriter(
             maxOf(
                 24f,
                 columns.indices.maxOf { idx ->
-                    val lines = PrintReportEngine.wrappedLines(columns[idx].header, headerFontSize, colWidths[idx] - cellPadX * 2, language, true)
+                    val lines =
+                        PrintReportEngine.wrappedLines(
+                            columns[idx].header,
+                            headerFontSize,
+                            colWidths[idx] - cellPadX * 2,
+                            language,
+                            true,
+                        )
                     lines.size * (headerFontSize * 1.32f) + cellPadY * 2
                 },
             )
@@ -1081,10 +1096,11 @@ internal class FormalPortraitReportWriter(
                 )
             }
         }
-        return ByteArrayOutputStream().use { out ->
-            document.save(out)
-            out.toByteArray()
-        }.also { document.close() }
+        return ByteArrayOutputStream()
+            .use { out ->
+                document.save(out)
+                out.toByteArray()
+            }.also { document.close() }
     }
 
     private inline fun withStream(block: (PDPageContentStream) -> Unit) {

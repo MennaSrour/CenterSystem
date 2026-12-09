@@ -251,7 +251,12 @@ private fun TimetableGrid(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 AppStrings.get(AppStringKey.WeeklyTimetable, language),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = fontFamily, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                                style =
+                                    MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = fontFamily,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
                                 color = Color.White,
                             )
                             Text(
@@ -268,7 +273,12 @@ private fun TimetableGrid(
                             Text(
                                 "$gradeLabel · $trackLabel",
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = fontFamily, fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+                                style =
+                                    MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = fontFamily,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
                                 color = Color.White,
                             )
                         }
@@ -289,7 +299,12 @@ private fun TimetableGrid(
                         ) {
                             Text(
                                 AppStrings.get(AppStringKey.TimeLabel, language),
-                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = fontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                style =
+                                    MaterialTheme.typography.titleSmall.copy(
+                                        fontFamily = fontFamily,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
                                 color = Color.White,
                                 textAlign = TextAlign.Center,
                             )
@@ -305,7 +320,12 @@ private fun TimetableGrid(
                             ) {
                                 Text(
                                     AppStrings.get(dayKeys.getValue(day), language),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = fontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                    style =
+                                        MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = fontFamily,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
                                     color = Color.White,
                                     textAlign = TextAlign.Center,
                                 )
@@ -331,7 +351,12 @@ private fun TimetableGrid(
                             ) {
                                 Text(
                                     AppStrings.get(AppStringKey.PeriodNumber, language, period.number.toString()),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = fontFamily, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                    style =
+                                        MaterialTheme.typography.titleSmall.copy(
+                                            fontFamily = fontFamily,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
                                     color = TimetableNavy,
                                     textAlign = TextAlign.Center,
                                 )

@@ -401,7 +401,10 @@ internal class FinancialsStateHolder(
                         (
                             row.code.normalizeSearch().contains(query, true) ||
                                 row.fullName.normalizeSearch().contains(query, true) ||
-                                row.guardianName.orEmpty().normalizeSearch().contains(query, true) ||
+                                row.guardianName
+                                    .orEmpty()
+                                    .normalizeSearch()
+                                    .contains(query, true) ||
                                 row.parentPhone.matchesPhoneSearch(query) ||
                                 row.studentPhone.matchesPhoneSearch(query) ||
                                 row.guardianPhone.matchesPhoneSearch(query) ||

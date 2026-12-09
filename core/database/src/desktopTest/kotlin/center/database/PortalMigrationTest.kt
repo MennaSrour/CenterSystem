@@ -4,8 +4,6 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import center.database.repository.SqlTeacherRepository
 import center.domain.model.EducationStage
 import center.domain.model.EducationSystem
-import center.domain.model.Student
-import center.domain.model.Teacher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest

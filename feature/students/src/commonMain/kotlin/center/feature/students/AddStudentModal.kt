@@ -332,7 +332,11 @@ private fun StudentAdditionalDetailsSection(
                                 CenterOneTextField(
                                     value = state.birthDate,
                                     onValueChange = { onEvent(StudentsEvent.BirthDateChanged(it)) },
-                                    label = { Text(LocalizedText("تاريخ الميلاد (YYYY-MM-DD)", "Birth Date (YYYY-MM-DD)").resolve(language)) },
+                                    label = {
+                                        Text(
+                                            LocalizedText("تاريخ الميلاد (YYYY-MM-DD)", "Birth Date (YYYY-MM-DD)").resolve(language),
+                                        )
+                                    },
                                     enabled = !state.isSubmitting,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                                     modifier = Modifier.fillMaxWidth(),
